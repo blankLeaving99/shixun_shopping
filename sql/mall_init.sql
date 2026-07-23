@@ -4,9 +4,9 @@
 -- ================================================
 
 -- 创建数据库
-CREATE DATABASE IF NOT EXISTS `mall` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE DATABASE IF NOT EXISTS `shixun_mall` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 
-USE `mall`;
+USE `shixun_mall`;
 
 -- ==================== 用户模块 ====================
 
