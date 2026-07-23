@@ -1,0 +1,144 @@
+package com.mall.service.impl;
+
+import cn.hutool.crypto.digest.BCrypt;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.mall.common.constant.ErrorCode;
+import com.mall.common.exception.BusinessException;
+import com.mall.dao.mapper.UserMapper;
+import com.mall.model.dto.LoginDTO;
+import com.mall.model.dto.RegisterDTO;
+import com.mall.model.dto.UserInfoUpdateDTO;
+import com.mall.model.entity.User;
+import com.mall.model.vo.LoginVO;
+import com.mall.service.UserService;
+import com.mall.common.util.JwtUtils;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Service;
+
+import java.util.concurrent.TimeUnit;
+
+import static com.mall.common.constant.RedisKey.TOKEN_PREFIX;
+
+@Service
+@RequiredArgsConstructor
+public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
+
+    private final JwtUtils jwtUtils;
+    private final StringRedisTemplate redisTemplate;
+
+    @Override
+    public LoginVO login(LoginDTO dto) {
+        // 根据用户名查找用户
+        User user = this.getOne(new LambdaQueryWrapper<User>()
+                .eq(User::getUsername, dto.getUsername()));
+
+        if (user == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND, "用户不存在");
+        }
+
+        if (user.getStatus() == 0) {
+            throw new BusinessException(ErrorCode.USER_DISABLED, "账号已被禁用");
+        }
+
+        // 校验密码
+        if (!BCrypt.checkpw(dto.getPassword(), user.getPassword())) {
+            throw new BusinessException(ErrorCode.PASSWORD_ERROR, "密码错误");
+        }
+
+        // 生成Token
+        String accessToken = jwtUtils.generateAccessToken(user.getId(), "USER");
+        String refreshToken = jwtUtils.generateRefreshToken(user.getId());
+
+        // 存入Redis
+        redisTemplate.opsForValue().set(
+                TOKEN_PREFIX + user.getId(),
+                accessToken,
+                2, TimeUnit.HOURS
+        );
+
+        // 构建返回结果
+        LoginVO vo = new LoginVO();
+        vo.setAccessToken(accessToken);
+        vo.setRefreshToken(refreshToken);
+        vo.setExpiresIn(7200L);
+        vo.setUserId(user.getId());
+        vo.setNickname(user.getNickname());
+        vo.setAvatar(user.getAvatar());
+        return vo;
+    }
+
+    @Override
+    public void register(RegisterDTO dto) {
+        // 检查用户名是否已存在
+        Long count = this.count(new LambdaQueryWrapper<User>()
+                .eq(User::getUsername, dto.getPhone()));
+        if (count > 0) {
+            throw new BusinessException(ErrorCode.USERNAME_EXISTS, "用户名已存在");
+        }
+
+        // 检查手机号是否已注册
+        count = this.count(new LambdaQueryWrapper<User>()
+                .eq(User::getPhone, dto.getPhone()));
+        if (count > 0) {
+            throw new BusinessException(ErrorCode.PHONE_EXISTS, "手机号已注册");
+        }
+
+        // 创建用户
+        User user = new User();
+        user.setUsername(dto.getPhone());
+        user.setPhone(dto.getPhone());
+        user.setPassword(BCrypt.hashpw(dto.getPassword()));
+        user.setNickname("用户" + dto.getPhone().substring(7));
+        user.setStatus(1);
+        user.setLevel(1);
+        user.setPoints(0);
+        this.save(user);
+    }
+
+    @Override
+    public User getUserById(Long id) {
+        return this.getById(id);
+    }
+
+    @Override
+    public void updateUserInfo(Long userId, UserInfoUpdateDTO dto) {
+        User user = this.getById(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND, "用户不存在");
+        }
+
+        User update = new User();
+        update.setId(userId);
+        if (dto.getNickname() != null) update.setNickname(dto.getNickname());
+        if (dto.getAvatar() != null) update.setAvatar(dto.getAvatar());
+        if (dto.getGender() != null) update.setGender(dto.getGender());
+        if (dto.getBirthday() != null) update.setBirthday(dto.getBirthday());
+        if (dto.getEmail() != null) update.setEmail(dto.getEmail());
+
+        this.updateById(update);
+    }
+
+    @Override
+    public void updatePassword(Long userId, String oldPassword, String newPassword) {
+        User user = this.getById(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND, "用户不存在");
+        }
+
+        // 校验旧密码
+        if (!BCrypt.checkpw(oldPassword, user.getPassword())) {
+            throw new BusinessException(ErrorCode.PASSWORD_ERROR, "旧密码错误");
+        }
+
+        // 更新新密码
+        User update = new User();
+        update.setId(userId);
+        update.setPassword(BCrypt.hashpw(newPassword));
+        this.updateById(update);
+
+        // 清除Token，强制重新登录
+        redisTemplate.delete(TOKEN_PREFIX + userId);
+    }
+}

@@ -1,0 +1,260 @@
+<template>
+  <div class="search-page">
+    <van-nav-bar title="搜索" left-arrow @click-left="$router.back()">
+      <template #right>
+        <span @click="handleSearch">搜索</span>
+      </template>
+    </van-nav-bar>
+
+    <!-- 搜索框 -->
+    <div class="search-bar">
+      <van-search
+        v-model="keyword"
+        placeholder="请输入搜索关键词"
+        show-action
+        @search="handleSearch"
+        @focus="showSuggestions = true"
+      >
+        <template #action>
+          <span @click="handleSearch">搜索</span>
+        </template>
+      </van-search>
+    </div>
+
+    <!-- 搜索建议 -->
+    <div class="suggestions" v-if="showSuggestions && keyword && suggestions.length">
+      <div class="suggestion-item" v-for="item in suggestions" :key="item" @click="selectSuggestion(item)">
+        {{ item }}
+      </div>
+    </div>
+
+    <!-- 搜索历史 -->
+    <div class="search-history" v-if="!keyword">
+      <div class="section-header">
+        <span>搜索历史</span>
+        <van-icon name="delete" @click="clearHistory" />
+      </div>
+      <div class="history-tags">
+        <van-tag v-for="item in searchHistory" :key="item" @click="selectSuggestion(item)">
+          {{ item }}
+        </van-tag>
+      </div>
+    </div>
+
+    <!-- 热门搜索 -->
+    <div class="hot-search" v-if="!keyword">
+      <div class="section-header">
+        <span>热门搜索</span>
+      </div>
+      <div class="history-tags">
+        <van-tag v-for="item in hotSearch" :key="item" type="primary" @click="selectSuggestion(item)">
+          {{ item }}
+        </van-tag>
+      </div>
+    </div>
+
+    <!-- 搜索结果 -->
+    <div class="search-result" v-if="showResults">
+      <!-- 筛选栏 -->
+      <div class="filter-bar">
+        <span :class="{ active: sortBy === 0 }" @click="changeSort(0)">综合</span>
+        <span :class="{ active: sortBy === 1 }" @click="changeSort(1)">销量</span>
+        <span :class="{ active: sortBy === 2 }" @click="changeSort(2)">价格↑</span>
+        <span :class="{ active: sortBy === 3 }" @click="changeSort(3)">价格↓</span>
+      </div>
+
+      <!-- 商品列表 -->
+      <div class="product-list">
+        <div class="product-card" v-for="item in products" :key="item.id" @click="$router.push(`/product/${item.id}`)">
+          <van-image :src="item.mainImages?.[0]" fit="cover" class="product-img" />
+          <div class="product-info">
+            <div class="name">{{ item.spuName }}</div>
+            <div class="price">¥{{ item.priceMin }}</div>
+            <div class="sales">已售 {{ item.totalSales }}</div>
+          </div>
+        </div>
+      </div>
+
+      <van-empty v-if="!products.length && !loading" description="暂无搜索结果" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, watch, onMounted } from 'vue'
+import { searchProduct, getHotSearch } from '@/api/product'
+
+const keyword = ref('')
+const showSuggestions = ref(false)
+const showResults = ref(false)
+const loading = ref(false)
+const suggestions = ref<string[]>([])
+const hotSearch = ref<string[]>([])
+const searchHistory = ref<string[]>(JSON.parse(localStorage.getItem('searchHistory') || '[]'))
+const products = ref<any[]>([])
+const sortBy = ref(0)
+
+const handleSearch = async () => {
+  if (!keyword.value.trim()) return
+
+  showSuggestions.value = false
+  showResults.value = true
+  loading.value = true
+
+  // 保存搜索历史
+  const history = searchHistory.value.filter(item => item !== keyword.value)
+  history.unshift(keyword.value)
+  searchHistory.value = history.slice(0, 10)
+  localStorage.setItem('searchHistory', JSON.stringify(searchHistory.value))
+
+  try {
+    const res: any = await searchProduct({
+      keyword: keyword.value,
+      sort: sortBy.value,
+      page: 1,
+      pageSize: 50
+    })
+    products.value = res.data?.list || []
+  } finally {
+    loading.value = false
+  }
+}
+
+const selectSuggestion = (item: string) => {
+  keyword.value = item
+  handleSearch()
+}
+
+const changeSort = (sort: number) => {
+  sortBy.value = sort
+  handleSearch()
+}
+
+const clearHistory = () => {
+  searchHistory.value = []
+  localStorage.removeItem('searchHistory')
+}
+
+const fetchHotSearch = async () => {
+  try {
+    const res: any = await getHotSearch()
+    hotSearch.value = res.data || []
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+watch(keyword, async (val) => {
+  if (!val) {
+    suggestions.value = []
+    return
+  }
+  try {
+    const res: any = await searchProduct({ keyword: val, page: 1, pageSize: 10 })
+    suggestions.value = (res.data?.list || []).map((item: any) => item.spuName).slice(0, 10)
+  } catch (error) {
+    console.error(error)
+  }
+})
+
+onMounted(() => {
+  fetchHotSearch()
+})
+</script>
+
+<style lang="scss" scoped>
+.search-page {
+  min-height: 100vh;
+  background: #f5f5f5;
+}
+
+.suggestions {
+  background: #fff;
+  .suggestion-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid #f5f5f5;
+    font-size: 14px;
+  }
+}
+
+.search-history, .hot-search {
+  background: #fff;
+  padding: 16px;
+  margin-top: 12px;
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    font-weight: bold;
+  }
+
+  .history-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+.filter-bar {
+  display: flex;
+  background: #fff;
+  padding: 12px 16px;
+  gap: 24px;
+
+  span {
+    font-size: 14px;
+    color: #666;
+
+    &.active {
+      color: #f44336;
+      font-weight: bold;
+    }
+  }
+}
+
+.product-list {
+  padding: 12px;
+
+  .product-card {
+    display: flex;
+    background: #fff;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+
+    .product-img {
+      width: 100px;
+      height: 100px;
+    }
+
+    .product-info {
+      flex: 1;
+      margin-left: 12px;
+
+      .name {
+        font-size: 14px;
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .price {
+        font-size: 16px;
+        color: #f44336;
+        font-weight: bold;
+        margin-top: 8px;
+      }
+
+      .sales {
+        font-size: 12px;
+        color: #999;
+        margin-top: 4px;
+      }
+    }
+  }
+}
+</style>

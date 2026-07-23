@@ -1,0 +1,21 @@
+package com.mall.service;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.mall.model.dto.OrderSubmitDTO;
+import com.mall.model.entity.Order;
+import com.mall.model.vo.OrderDetailVO;
+
+import java.util.List;
+
+public interface OrderService extends IService<Order> {
+
+    OrderDetailVO submitOrder(Long userId, OrderSubmitDTO dto);
+
+    List<OrderDetailVO> getOrderList(Long userId, Integer status, Integer page, Integer pageSize);
+
+    OrderDetailVO getOrderDetail(Long userId, String orderNo);
+
+    void cancelOrder(Long userId, String orderNo);
+
+    void confirmReceive(Long userId, String orderNo);
+}

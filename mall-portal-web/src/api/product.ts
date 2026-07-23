@@ -1,0 +1,29 @@
+import request from '@/utils/request'
+
+export const getProductList = (params: any) => {
+  return request.get('/product/list', { params })
+}
+
+export const getProductDetail = (id: number) => {
+  return request.get(`/product/${id}`)
+}
+
+export const getCategoryTree = () => {
+  return request.get('/category/tree')
+}
+
+export const searchProduct = (params: any) => {
+  return request.get('/product/search', { params })
+}
+
+export const searchSuggest = (keyword: string) => {
+  return request.get('/product/suggest', { params: { keyword } })
+}
+
+export const getHotSearch = () => {
+  return request.get('/product/hot')
+}
+
+export const getHomeData = () => {
+  return request.get('/home/data')
+}
