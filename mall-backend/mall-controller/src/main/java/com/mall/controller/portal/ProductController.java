@@ -4,14 +4,17 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
 import com.mall.common.result.Result;
+import com.mall.model.entity.Category;
 import com.mall.model.entity.Spu;
 import com.mall.model.vo.ProductDetailVO;
+import com.mall.service.CategoryService;
 import com.mall.service.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -22,6 +25,7 @@ import java.util.stream.Collectors;
 public class ProductController {
 
     private final ProductService productService;
+    private final CategoryService categoryService;
 
     @Operation(summary = "获取商品列表")
     @GetMapping("/list")
@@ -33,7 +37,10 @@ public class ProductController {
         LambdaQueryWrapper<Spu> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Spu::getStatus, 2);
         if (categoryId != null) {
-            wrapper.eq(Spu::getCategoryId, categoryId);
+            // 获取所有子分类ID
+            List<Long> categoryIds = getAllChildCategoryIds(categoryId);
+            categoryIds.add(categoryId);
+            wrapper.in(Spu::getCategoryId, categoryIds);
         }
         if (brandId != null) {
             wrapper.eq(Spu::getBrandId, brandId);
@@ -44,6 +51,18 @@ public class ProductController {
         result.setList(pageResult.getRecords());
         result.setTotal(pageResult.getTotal());
         return Result.success(result);
+    }
+
+    private List<Long> getAllChildCategoryIds(Long parentId) {
+        List<Long> childIds = new ArrayList<>();
+        LambdaQueryWrapper<Category> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Category::getParentId, parentId);
+        List<Category> children = categoryService.list(wrapper);
+        for (Category child : children) {
+            childIds.add(child.getId());
+            childIds.addAll(getAllChildCategoryIds(child.getId()));
+        }
+        return childIds;
     }
 
     @Operation(summary = "获取商品详情")

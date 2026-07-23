@@ -23,7 +23,7 @@
             class="sub-item"
             @click="$router.push(`/category?id=${item.id}`)"
           >
-            <van-image :src="item.icon" fit="cover" class="sub-icon" />
+            <van-image :src="item.icon || 'https://via.placeholder.com/100'" fit="cover" class="sub-icon" />
             <span>{{ item.name }}</span>
           </div>
         </div>
@@ -43,10 +43,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { getCategoryTree } from '@/api/product'
-import { getProductList } from '@/api/product'
+import { getCategoryTree, getProductList } from '@/api/product'
 
 const route = useRoute()
 const categories = ref<any[]>([])
@@ -85,6 +84,11 @@ const fetchProducts = async () => {
     console.error(error)
   }
 }
+
+// 监听路由变化，重新获取商品
+watch(() => route.query.id, () => {
+  fetchProducts()
+})
 
 onMounted(() => {
   fetchCategories()

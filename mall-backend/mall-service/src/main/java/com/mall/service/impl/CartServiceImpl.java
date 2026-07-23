@@ -1,36 +1,27 @@
 package com.mall.service.impl;
 
-import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.mall.common.exception.BusinessException;
+import com.mall.dao.mapper.CartItemMapper;
 import com.mall.dao.mapper.SkuMapper;
 import com.mall.model.entity.CartItem;
 import com.mall.model.entity.Sku;
 import com.mall.service.CartService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
-
-import static com.mall.common.constant.RedisKey.CART_PREFIX;
 
 @Service
 @RequiredArgsConstructor
 public class CartServiceImpl implements CartService {
 
-    private final StringRedisTemplate redisTemplate;
+    private final CartItemMapper cartItemMapper;
     private final SkuMapper skuMapper;
 
     @Override
     public void addCart(Long userId, Long skuId, Integer count) {
-        String key = CART_PREFIX + userId;
-        String field = String.valueOf(skuId);
-
         // 检查SKU是否存在
         Sku sku = skuMapper.selectById(skuId);
         if (sku == null || sku.getStatus() != 1) {
@@ -42,54 +33,58 @@ public class CartServiceImpl implements CartService {
             throw new BusinessException("库存不足");
         }
 
-        // 获取购物车中该商品
-        String value = redisTemplate.opsForHash().get(key, field).toString();
-        if (value != null && !value.isEmpty()) {
+        // 检查购物车中是否已存在
+        CartItem existing = cartItemMapper.selectOne(
+            new LambdaQueryWrapper<CartItem>()
+                .eq(CartItem::getUserId, userId)
+                .eq(CartItem::getSkuId, skuId)
+        );
+
+        if (existing != null) {
             // 已存在，合并数量
-            CartItem item = JSONUtil.toBean(value, CartItem.class);
-            item.setCount(item.getCount() + count);
-            if (item.getCount() > 99) {
-                item.setCount(99);
+            existing.setCount(existing.getCount() + count);
+            if (existing.getCount() > 99) {
+                existing.setCount(99);
             }
-            redisTemplate.opsForHash().put(key, field, JSONUtil.toJsonStr(item));
+            existing.setUpdateTime(LocalDateTime.now());
+            cartItemMapper.updateById(existing);
         } else {
             // 新增
             CartItem item = new CartItem();
+            item.setUserId(userId);
             item.setSkuId(skuId);
             item.setCount(count);
             item.setSelected(true);
-            item.setAddTime(System.currentTimeMillis());
-            redisTemplate.opsForHash().put(key, field, JSONUtil.toJsonStr(item));
+            item.setCreateTime(LocalDateTime.now());
+            item.setUpdateTime(LocalDateTime.now());
+            cartItemMapper.insert(item);
         }
     }
 
     @Override
     public List<CartItem> getCartList(Long userId) {
-        String key = CART_PREFIX + userId;
-        Map<Object, Object> entries = redisTemplate.opsForHash().entries(key);
-
-        List<CartItem> items = new ArrayList<>();
-        for (Object value : entries.values()) {
-            CartItem item = JSONUtil.toBean(value.toString(), CartItem.class);
-            items.add(item);
-        }
-        return items;
+        return cartItemMapper.selectList(
+            new LambdaQueryWrapper<CartItem>()
+                .eq(CartItem::getUserId, userId)
+                .orderByDesc(CartItem::getCreateTime)
+        );
     }
 
     @Override
     public void updateCart(Long userId, Long skuId, Integer count, Boolean selected) {
-        String key = CART_PREFIX + userId;
-        String field = String.valueOf(skuId);
+        CartItem item = cartItemMapper.selectOne(
+            new LambdaQueryWrapper<CartItem>()
+                .eq(CartItem::getUserId, userId)
+                .eq(CartItem::getSkuId, skuId)
+        );
 
-        String value = redisTemplate.opsForHash().get(key, field).toString();
-        if (value == null || value.isEmpty()) {
+        if (item == null) {
             throw new BusinessException("购物车中不存在该商品");
         }
 
-        CartItem item = JSONUtil.toBean(value, CartItem.class);
         if (count != null) {
             if (count <= 0) {
-                redisTemplate.opsForHash().delete(key, field);
+                cartItemMapper.deleteById(item.getId());
                 return;
             }
             item.setCount(Math.min(count, 99));
@@ -97,26 +92,32 @@ public class CartServiceImpl implements CartService {
         if (selected != null) {
             item.setSelected(selected);
         }
-        redisTemplate.opsForHash().put(key, field, JSONUtil.toJsonStr(item));
+        item.setUpdateTime(LocalDateTime.now());
+        cartItemMapper.updateById(item);
     }
 
     @Override
     public void removeCart(Long userId, List<Long> skuIds) {
-        String key = CART_PREFIX + userId;
-        Object[] fields = skuIds.stream().map(String::valueOf).toArray();
-        redisTemplate.opsForHash().delete(key, fields);
+        cartItemMapper.delete(
+            new LambdaQueryWrapper<CartItem>()
+                .eq(CartItem::getUserId, userId)
+                .in(CartItem::getSkuId, skuIds)
+        );
     }
 
     @Override
     public void clearCart(Long userId) {
-        String key = CART_PREFIX + userId;
-        redisTemplate.delete(key);
+        cartItemMapper.delete(
+            new LambdaQueryWrapper<CartItem>()
+                .eq(CartItem::getUserId, userId)
+        );
     }
 
     @Override
     public Integer getCartCount(Long userId) {
-        String key = CART_PREFIX + userId;
-        Long size = redisTemplate.opsForHash().size(key);
-        return size != null ? size.intValue() : 0;
+        return Math.toIntExact(cartItemMapper.selectCount(
+            new LambdaQueryWrapper<CartItem>()
+                .eq(CartItem::getUserId, userId)
+        ));
     }
 }

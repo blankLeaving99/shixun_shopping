@@ -1,15 +1,24 @@
 package com.mall.model.entity;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 购物车商品（Redis存储用）
+ * 购物车商品
  */
 @Data
+@TableName("cart_item")
 public class CartItem implements Serializable {
+
+    @TableId(type = IdType.AUTO)
+    private Long id;
+
+    private Long userId;
 
     private Long skuId;
 
@@ -17,5 +26,7 @@ public class CartItem implements Serializable {
 
     private Boolean selected;
 
-    private Long addTime;
+    private LocalDateTime createTime;
+
+    private LocalDateTime updateTime;
 }

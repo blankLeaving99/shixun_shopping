@@ -39,20 +39,32 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '确认订单' }
   },
   {
-    path: '/order/list',
-    name: 'OrderList',
+    path: '/user/orders',
+    name: 'UserOrders',
     component: () => import('@/views/order/list.vue'),
     meta: { title: '我的订单' }
   },
   {
-    path: '/order/:orderNo',
-    name: 'OrderDetail',
+    path: '/user/order/:orderNo',
+    name: 'UserOrderDetail',
     component: () => import('@/views/order/detail.vue'),
     meta: { title: '订单详情' }
   },
   {
-    path: '/user',
-    name: 'User',
+    path: '/pay',
+    name: 'Pay',
+    component: () => import('@/views/pay/index.vue'),
+    meta: { title: '支付' }
+  },
+  {
+    path: '/pay/result',
+    name: 'PayResult',
+    component: () => import('@/views/pay/result.vue'),
+    meta: { title: '支付结果' }
+  },
+  {
+    path: '/user/profile',
+    name: 'UserProfile',
     component: () => import('@/views/user/index.vue'),
     meta: { title: '个人中心' }
   },

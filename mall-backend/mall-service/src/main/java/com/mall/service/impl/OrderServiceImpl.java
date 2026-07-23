@@ -250,6 +250,18 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         this.updateById(order);
     }
 
+    @Override
+    public BigDecimal getTodaySales(LocalDateTime start, LocalDateTime end) {
+        List<Order> paidOrders = this.list(new LambdaQueryWrapper<Order>()
+                .ge(Order::getPayTime, start)
+                .le(Order::getPayTime, end)
+                .eq(Order::getStatus, 3));
+        return paidOrders.stream()
+                .map(Order::getPayAmount)
+                .filter(a -> a != null)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     private String generateOrderNo(Long userId) {
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
         String userIdSuffix = String.format("%04d", userId % 10000);

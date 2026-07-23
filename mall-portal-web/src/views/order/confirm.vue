@@ -53,6 +53,36 @@
     </div>
 
     <van-submit-bar :price="totalAmount * 100" button-text="提交订单" @submit="handleSubmit" />
+
+    <!-- 地址选择弹窗 -->
+    <van-popup v-model:show="showAddressList" position="bottom" round style="height: 50%">
+      <div class="address-popup">
+        <div class="popup-header">
+          <span>选择收货地址</span>
+          <van-icon name="cross" @click="showAddressList = false" />
+        </div>
+        <div class="address-list">
+          <div
+            v-for="addr in addresses"
+            :key="addr.id"
+            class="address-item"
+            :class="{ active: selectedAddress?.id === addr.id }"
+            @click="selectAddress(addr)"
+          >
+            <div class="name-phone">
+              <span class="name">{{ addr.receiverName }}</span>
+              <span class="phone">{{ addr.receiverPhone }}</span>
+              <van-tag v-if="addr.isDefault" type="primary" size="small">默认</van-tag>
+            </div>
+            <div class="address">{{ addr.province }}{{ addr.city }}{{ addr.district }}{{ addr.detailAddress }}</div>
+          </div>
+          <div v-if="!addresses.length" class="empty">暂无收货地址</div>
+        </div>
+        <van-button block type="primary" @click="$router.push('/user/address')" style="margin: 12px">
+          新增收货地址
+        </van-button>
+      </div>
+    </van-popup>
   </div>
 </template>
 
@@ -62,12 +92,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { showToast, showLoadingToast, closeToast, showSuccessToast } from 'vant'
 import { useCartStore } from '@/stores/cart'
 import { submitOrder } from '@/api/order'
+import { getAddressList } from '@/api/address'
 
 const route = useRoute()
 const router = useRouter()
 const cartStore = useCartStore()
 
 const selectedAddress = ref<any>(null)
+const addresses = ref<any[]>([])
 const orderItems = ref<any[]>([])
 const remark = ref('')
 const showAddressList = ref(false)
@@ -75,6 +107,11 @@ const showAddressList = ref(false)
 const totalAmount = computed(() => {
   return orderItems.value.reduce((sum, item) => sum + item.price * item.count, 0)
 })
+
+const selectAddress = (addr: any) => {
+  selectedAddress.value = addr
+  showAddressList.value = false
+}
 
 const handleSubmit = async () => {
   if (!selectedAddress.value) {
@@ -85,22 +122,51 @@ const handleSubmit = async () => {
   showLoadingToast({ message: '提交中...', forbidClick: true })
 
   try {
-    await submitOrder({
+    const res: any = await submitOrder({
       addressId: selectedAddress.value.id,
       skuIds: orderItems.value.map(item => item.skuId),
       remark: remark.value
     })
     closeToast()
     showSuccessToast('下单成功')
-    router.replace('/order/list')
+    // 跳转到支付页面
+    const orderNo = res.data?.orderNo || ''
+    router.replace(`/pay?orderNo=${orderNo}`)
   } catch (error) {
     closeToast()
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  // 加载地址列表
+  try {
+    const res: any = await getAddressList()
+    addresses.value = res.data || []
+    // 选择默认地址
+    const defaultAddr = addresses.value.find((a: any) => a.isDefault)
+    if (defaultAddr) {
+      selectedAddress.value = defaultAddr
+    } else if (addresses.value.length) {
+      selectedAddress.value = addresses.value[0]
+    }
+  } catch (error) {
+    console.error(error)
+  }
+
   // 从购物车获取选中的商品
-  orderItems.value = cartStore.items.filter(item => item.selected)
+  if (route.query.from === 'cart') {
+    orderItems.value = cartStore.items.filter(item => item.selected)
+  } else if (route.query.skuId) {
+    // 立即购买 - 从后端获取商品信息
+    orderItems.value = [{
+      skuId: Number(route.query.skuId),
+      skuName: '商品',
+      image: '',
+      specs: '',
+      price: 0,
+      count: 1
+    }]
+  }
 })
 </script>
 
@@ -213,6 +279,54 @@ onMounted(() => {
         font-size: 18px;
         font-weight: bold;
       }
+    }
+  }
+}
+
+.address-popup {
+  .popup-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    font-size: 16px;
+    font-weight: bold;
+  }
+
+  .address-list {
+    max-height: 300px;
+    overflow-y: auto;
+
+    .address-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid #f5f5f5;
+
+      &.active {
+        background: #f0f7ff;
+      }
+
+      .name-phone {
+        .name {
+          font-weight: bold;
+          margin-right: 8px;
+        }
+
+        .phone {
+          color: #666;
+        }
+      }
+
+      .address {
+        font-size: 13px;
+        color: #666;
+        margin-top: 4px;
+      }
+    }
+
+    .empty {
+      text-align: center;
+      padding: 40px;
+      color: #999;
     }
   }
 }

@@ -2,7 +2,7 @@
   <div class="dashboard">
     <el-row :gutter="20">
       <el-col :span="6">
-        <el-card shadow="hover">
+        <el-card shadow="hover" class="clickable" @click="goPage('/order/list')">
           <template #header>
             <div class="card-header">
               <span>今日销售额</span>
@@ -12,33 +12,33 @@
         </el-card>
       </el-col>
       <el-col :span="6">
-        <el-card shadow="hover">
+        <el-card shadow="hover" class="clickable" @click="goPage('/order/list')">
           <template #header>
             <div class="card-header">
               <span>今日订单数</span>
             </div>
           </template>
-          <div class="card-value">{{ overview.todayOrders || 0 }}</div>
+          <div class="card-value">{{ overview.todayOrders ?? 0 }}</div>
         </el-card>
       </el-col>
       <el-col :span="6">
-        <el-card shadow="hover">
+        <el-card shadow="hover" class="clickable" @click="goPage('/user/list')">
           <template #header>
             <div class="card-header">
               <span>新增用户</span>
             </div>
           </template>
-          <div class="card-value">{{ overview.newUsers || 0 }}</div>
+          <div class="card-value">{{ overview.newUsers ?? 0 }}</div>
         </el-card>
       </el-col>
       <el-col :span="6">
-        <el-card shadow="hover">
+        <el-card shadow="hover" class="clickable" @click="goPage('/order/list')">
           <template #header>
             <div class="card-header">
               <span>待处理订单</span>
             </div>
           </template>
-          <div class="card-value">{{ overview.pendingOrders || 0 }}</div>
+          <div class="card-value">{{ overview.pendingOrders ?? 0 }}</div>
         </el-card>
       </el-col>
     </el-row>
@@ -66,7 +66,7 @@
             </div>
           </template>
           <div class="order-status-list">
-            <div class="status-item" v-for="item in orderStatus" :key="item.label">
+            <div class="status-item" v-for="item in orderStatus" :key="item.label" @click="goPage(item.path)" style="cursor:pointer">
               <span class="label">{{ item.label }}</span>
               <span class="value">{{ item.value }}</span>
             </div>
@@ -78,22 +78,36 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { getDashboardOverview, getSalesTrend } from '@/api/system'
 
+const router = useRouter()
 const overview = ref<any>({})
 const trendDays = ref(7)
+let timer: ReturnType<typeof setInterval> | null = null
+
 const orderStatus = ref([
-  { label: '待付款', value: 0 },
-  { label: '待发货', value: 0 },
-  { label: '待收货', value: 0 },
-  { label: '已完成', value: 0 }
+  { label: '待付款', value: 0, path: '/order/list' },
+  { label: '待发货', value: 0, path: '/order/list' },
+  { label: '待收货', value: 0, path: '/order/list' },
+  { label: '已完成', value: 0, path: '/order/list' }
 ])
+
+const goPage = (path: string) => {
+  router.push(path)
+}
 
 const fetchOverview = async () => {
   try {
     const res: any = await getDashboardOverview()
     overview.value = res.data
+    orderStatus.value = [
+      { label: '待付款', value: res.data.waitPay ?? 0, path: '/order/list' },
+      { label: '待发货', value: res.data.waitShip ?? 0, path: '/order/list' },
+      { label: '待收货', value: res.data.waitReceive ?? 0, path: '/order/list' },
+      { label: '已完成', value: res.data.completed ?? 0, path: '/order/list' }
+    ]
   } catch (error) {
     console.error(error)
   }
@@ -109,6 +123,11 @@ const fetchTrend = async () => {
 
 onMounted(() => {
   fetchOverview()
+  timer = setInterval(fetchOverview, 30000)
+})
+
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
 })
 </script>
 
@@ -129,6 +148,10 @@ onMounted(() => {
   color: #409EFF;
   text-align: center;
   padding: 20px 0;
+}
+
+.clickable {
+  cursor: pointer;
 }
 
 .mt-20 {

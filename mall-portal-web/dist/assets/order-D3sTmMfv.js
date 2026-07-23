@@ -1,0 +1,1 @@
+import{h as e}from"./index-BYGj5GKz.js";const s=r=>e.post("/order/submit",r),o=r=>e.get("/order/list",{params:r}),c=r=>e.get(`/order/${r}`),n=r=>e.put(`/order/${r}/cancel`),a=r=>e.put(`/order/${r}/receive`);export{a,c as b,n as c,o as g,s};

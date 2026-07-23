@@ -5,6 +5,8 @@ import com.mall.model.dto.OrderSubmitDTO;
 import com.mall.model.entity.Order;
 import com.mall.model.vo.OrderDetailVO;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface OrderService extends IService<Order> {
@@ -18,4 +20,6 @@ public interface OrderService extends IService<Order> {
     void cancelOrder(Long userId, String orderNo);
 
     void confirmReceive(Long userId, String orderNo);
+
+    BigDecimal getTodaySales(LocalDateTime start, LocalDateTime end);
 }
