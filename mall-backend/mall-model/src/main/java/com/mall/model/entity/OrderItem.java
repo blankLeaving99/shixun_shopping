@@ -16,6 +16,8 @@ public class OrderItem {
     @TableId(type = IdType.AUTO)
     private Long id;
 
+    private Long shopId;
+
     private Long orderId;
 
     private String orderNo;

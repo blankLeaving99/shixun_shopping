@@ -186,7 +186,7 @@ const handleSearch = async () => {
 
   const history = searchHistory.value.filter(item => item !== keyword.value)
   history.unshift(keyword.value)
-  searchHistory.value = history.slice(0, 10)
+  searchHistory.value = history.slice(0, 20)
   localStorage.setItem('searchHistory', JSON.stringify(searchHistory.value))
 
   try {

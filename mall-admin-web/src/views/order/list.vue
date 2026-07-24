@@ -4,6 +4,7 @@
       <template #header>
         <div class="card-header">
           <span>订单列表</span>
+          <el-button type="success" @click="handleExport">导出Excel</el-button>
         </div>
       </template>
 
@@ -181,6 +182,24 @@ const getStatusText = (status: number) => {
     4: '已取消'
   }
   return map[status] || '未知'
+}
+
+const handleExport = async () => {
+  try {
+    const res = await fetch('/api/admin/order/export', {
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+    })
+    const blob = await res.blob()
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `订单列表_${new Date().toISOString().slice(0, 10)}.xlsx`
+    a.click()
+    window.URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  } catch {
+    ElMessage.error('导出失败')
+  }
 }
 
 onMounted(() => {

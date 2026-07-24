@@ -20,7 +20,9 @@ import com.mall.model.vo.OrderDetailVO;
 import com.mall.model.vo.OrderItemVO;
 import com.mall.service.CartService;
 import com.mall.service.CouponService;
+import com.mall.service.MessageService;
 import com.mall.service.OrderService;
+import com.mall.service.ShippingService;
 import com.mall.service.UserPointsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -44,6 +46,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private final ShippingInfoMapper shippingInfoMapper;
     private final CouponService couponService;
     private final UserPointsService userPointsService;
+    private final ShippingService shippingService;
+    private final MessageService messageService;
 
     @Override
     @Transactional
@@ -142,7 +146,22 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             cartService.removeCart(userId, List.of(item.getSkuId()));
         }
 
-        // 8. 使用优惠券抵扣
+        // 8. 计算运费
+        BigDecimal freightAmount = BigDecimal.ZERO;
+        if (dto.getShippingTemplateId() != null && dto.getShippingTemplateId() > 0) {
+            int totalQuantity = orderItems.stream().mapToInt(OrderItem::getQuantity).sum();
+            freightAmount = shippingService.calculateShipping(
+                dto.getShippingTemplateId(),
+                address.getProvince(),
+                totalQuantity,
+                0,
+                0,
+                totalAmount
+            );
+        }
+        order.setFreightAmount(freightAmount);
+
+        // 9. 使用优惠券抵扣
         BigDecimal discountAmount = BigDecimal.ZERO;
         if (dto.getCouponId() != null && dto.getCouponId() > 0) {
             discountAmount = couponService.calculateDiscount(userId, dto.getCouponId(), totalAmount);
@@ -150,7 +169,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             order.setDiscountAmount(discountAmount);
         }
 
-        // 9. 积分抵扣（100积分 = 1元）
+        // 10. 积分抵扣（100积分 = 1元）
         BigDecimal pointsDeduct = BigDecimal.ZERO;
         if (Boolean.TRUE.equals(dto.getUsePoints())) {
             UserPoints userPoints = userPointsService.getUserPoints(userId);
@@ -168,11 +187,14 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             order.setPointsDeduct(pointsDeduct);
         }
 
-        // 10. 重新计算实付金额
-        order.setPayAmount(totalAmount.subtract(discountAmount).subtract(pointsDeduct));
+        // 11. 重新计算实付金额
+        order.setPayAmount(totalAmount.add(freightAmount).subtract(discountAmount).subtract(pointsDeduct));
         this.updateById(order);
 
-        // 11. 返回订单详情
+        // 12. 发送新订单通知给管理员
+        messageService.notifyNewOrder(orderNo, order.getPayAmount().toString());
+
+        // 13. 返回订单详情
         return getOrderDetail(userId, orderNo);
     }
 
@@ -262,7 +284,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             throw new BusinessException("订单不存在");
         }
 
-        if (order.getStatus() != 0) {
+        if (order.getStatus() != 0 && order.getStatus() != 1) {
             throw new BusinessException("订单状态异常，无法取消");
         }
 
@@ -443,10 +465,60 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         }
     }
 
+    @Override
+    @Transactional
+    public void refundOrder(Long userId, String orderNo, String reason) {
+        Order order = this.getOne(new LambdaQueryWrapper<Order>()
+                .eq(Order::getUserId, userId)
+                .eq(Order::getOrderNo, orderNo));
+
+        if (order == null) {
+            throw new BusinessException("订单不存在");
+        }
+
+        if (order.getStatus() != 1 && order.getStatus() != 2) {
+            throw new BusinessException("当前订单状态不允许退款");
+        }
+
+        // 释放库存
+        List<OrderItem> items = orderItemMapper.selectList(
+                new LambdaQueryWrapper<OrderItem>()
+                        .eq(OrderItem::getOrderId, order.getId()));
+
+        for (OrderItem item : items) {
+            skuMapper.update(null, new LambdaUpdateWrapper<Sku>()
+                    .eq(Sku::getId, item.getSkuId())
+                    .setSql("stock = stock + " + item.getQuantity())
+                    .setSql("locked_stock = GREATEST(locked_stock - " + item.getQuantity() + ", 0)"));
+        }
+
+        // 退回优惠券
+        if (order.getCouponId() != null && order.getCouponId() > 0) {
+            couponService.releaseCoupon(order.getCouponId());
+        }
+
+        // 退回积分
+        if (order.getPointsDeduct() != null && order.getPointsDeduct().compareTo(BigDecimal.ZERO) > 0) {
+            int refundPoints = order.getPointsDeduct().intValue() * 100;
+            userPointsService.refundPoints(order.getUserId(), refundPoints, "order-refund", order.getId());
+        }
+
+        order.setStatus(5); // 退款中
+        this.updateById(order);
+
+        OrderOperation opLog = new OrderOperation();
+        opLog.setOrderId(order.getId());
+        opLog.setOrderNo(order.getOrderNo());
+        opLog.setOperator("user");
+        opLog.setOperation("申请退款");
+        opLog.setRemark(reason);
+        orderOperationMapper.insert(opLog);
+    }
+
     private String generateOrderNo(Long userId) {
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
         String userIdSuffix = String.format("%04d", userId % 10000);
-        String random = String.format("%04d", (int) (Math.random() * 10000));
+        String random = String.format("%06d", (int) (Math.random() * 1000000));
         return timestamp + userIdSuffix + random;
     }
 

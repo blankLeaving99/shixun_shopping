@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS `user` (
     `status` TINYINT DEFAULT 1 COMMENT '0禁用 1正常',
     `level` TINYINT DEFAULT 1 COMMENT '会员等级',
     `points` INT DEFAULT 0 COMMENT '积分',
+    `password_update_time` DATETIME COMMENT '密码最后修改时间',
     `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP,
     `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     `deleted` TINYINT DEFAULT 0,
@@ -274,3 +275,60 @@ CREATE TABLE IF NOT EXISTS `sys_operation_log` (
     INDEX `idx_admin_id` (`admin_id`),
     INDEX `idx_create_time` (`create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作日志表';
+
+-- ==================== 签到模块 ====================
+
+-- 签到记录表
+CREATE TABLE IF NOT EXISTS `sign_in_record` (
+    `id` BIGINT PRIMARY KEY AUTO_INCREMENT,
+    `user_id` BIGINT NOT NULL,
+    `continuous_days` INT DEFAULT 1 COMMENT '连续签到天数',
+    `points` INT DEFAULT 0 COMMENT '获得积分',
+    `source` VARCHAR(50) DEFAULT 'daily_sign' COMMENT '签到来源',
+    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_user` (`user_id`),
+    INDEX `idx_create_time` (`create_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='签到记录表';
+
+-- ==================== 消息模块 ====================
+
+-- 用户消息表
+CREATE TABLE IF NOT EXISTS `user_message` (
+    `id` BIGINT PRIMARY KEY AUTO_INCREMENT,
+    `user_id` BIGINT NOT NULL,
+    `title` VARCHAR(200) NOT NULL,
+    `content` TEXT,
+    `type` TINYINT DEFAULT 1 COMMENT '1订单 2活动 3系统',
+    `is_read` TINYINT DEFAULT 0 COMMENT '0未读 1已读',
+    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_user` (`user_id`),
+    INDEX `idx_type` (`type`),
+    INDEX `idx_create_time` (`create_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户消息表';
+
+-- ==================== 运费模块 ====================
+
+-- 运费模板表
+CREATE TABLE IF NOT EXISTS `shipping_template` (
+    `id` BIGINT PRIMARY KEY AUTO_INCREMENT,
+    `name` VARCHAR(100) NOT NULL,
+    `charge_type` TINYINT DEFAULT 1 COMMENT '1按件 2按重量 3按体积',
+    `first_fee` DECIMAL(10,2) DEFAULT 0 COMMENT '首件/首重/首体积费用',
+    `first_count` INT DEFAULT 1 COMMENT '首件/首重(g)/首体积(cm³)',
+    `add_fee` DECIMAL(10,2) DEFAULT 0 COMMENT '续件/续重/续体积费用',
+    `add_count` INT DEFAULT 1 COMMENT '续件/续重(g)/续体积(cm³)',
+    `free_amount` DECIMAL(10,2) DEFAULT 0 COMMENT '满额免邮',
+    `status` TINYINT DEFAULT 1,
+    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='运费模板表';
+
+-- 运费地区配置表
+CREATE TABLE IF NOT EXISTS `shipping_region` (
+    `id` BIGINT PRIMARY KEY AUTO_INCREMENT,
+    `template_id` BIGINT NOT NULL,
+    `region_type` TINYINT DEFAULT 1 COMMENT '1包邮 2不配送 3加价',
+    `regions` JSON COMMENT '省市区编码列表',
+    `extra_fee` DECIMAL(10,2) DEFAULT 0 COMMENT '加价金额(仅region_type=3时生效)',
+    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_template` (`template_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='运费地区配置表';

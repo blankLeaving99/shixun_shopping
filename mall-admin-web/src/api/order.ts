@@ -24,3 +24,13 @@ export const updateOrderRemark = (id: number, remark: string) => {
 export const closeOrder = (id: number, reason: string) => {
   return request.put(`/admin/order/${id}/close`, { reason })
 }
+
+// 导出订单
+export const exportOrder = (params: any) => {
+  return request.get('/admin/order/export', { params, responseType: 'blob' })
+}
+
+// 批量发货
+export const batchDeliver = (data: { id: number; company: string; trackingNo: string }[]) => {
+  return request.put('/admin/order/batch/deliver', data)
+}

@@ -17,6 +17,8 @@ public class Spu {
     @TableId(type = IdType.AUTO)
     private Long id;
 
+    private Long shopId;
+
     private String spuName;
 
     private String subTitle;

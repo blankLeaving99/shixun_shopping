@@ -126,6 +126,19 @@ public class SeckillServiceImpl extends ServiceImpl<SeckillSessionMapper, Seckil
     }
 
     @Override
+    public SeckillProduct getSeckillProductDetail(Long seckillProductId) {
+        SeckillProduct sp = seckillProductMapper.selectById(seckillProductId);
+        if (sp == null) return null;
+        // 补充当前库存
+        String stockKey = "seckill:stock:" + sp.getId();
+        String stock = redisTemplate.opsForValue().get(stockKey);
+        if (stock != null) {
+            sp.setSeckillStock(Integer.parseInt(stock));
+        }
+        return sp;
+    }
+
+    @Override
     public Map<String, Object> seckillBuy(Long userId, Long seckillProductId) {
         String userKey = "seckill:user:" + userId + ":" + seckillProductId;
         // Atomic SETNX: claim the user slot before doing any work
@@ -171,5 +184,41 @@ public class SeckillServiceImpl extends ServiceImpl<SeckillSessionMapper, Seckil
         resultMap.put("skuId", sp.getSkuId());
         resultMap.put("spuId", sp.getSpuId());
         return resultMap;
+    }
+
+    @Override
+    @Transactional
+    public void updateSession(SeckillSession session) {
+        this.updateById(session);
+    }
+
+    @Override
+    @Transactional
+    public void deleteSession(Long id) {
+        // 删除场次下的秒杀商品
+        seckillProductMapper.delete(
+            new LambdaQueryWrapper<SeckillProduct>()
+                .eq(SeckillProduct::getSessionId, id));
+        this.removeById(id);
+    }
+
+    @Override
+    @Transactional
+    public void updateSeckillProduct(SeckillProduct product) {
+        seckillProductMapper.updateById(product);
+        // 更新Redis库存
+        if (product.getSeckillStock() != null) {
+            String stockKey = "seckill:stock:" + product.getId();
+            redisTemplate.opsForValue().set(stockKey, String.valueOf(product.getSeckillStock()));
+        }
+    }
+
+    @Override
+    @Transactional
+    public void deleteSeckillProduct(Long id) {
+        seckillProductMapper.deleteById(id);
+        // 清除Redis库存
+        String stockKey = "seckill:stock:" + id;
+        redisTemplate.delete(stockKey);
     }
 }

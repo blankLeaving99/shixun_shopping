@@ -81,4 +81,21 @@ public class AdminProductController {
         productService.updateById(spu);
         return Result.success();
     }
+
+    @Operation(summary = "导出商品列表")
+    @GetMapping("/export")
+    public Result<java.util.List<Spu>> export(
+            @RequestParam(required = false) String spuName,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) Long brandId,
+            @RequestParam(required = false) Integer status) {
+        var wrapper = new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Spu>();
+        wrapper.like(spuName != null && !spuName.isEmpty(), Spu::getSpuName, spuName)
+                .eq(categoryId != null, Spu::getCategoryId, categoryId)
+                .eq(brandId != null, Spu::getBrandId, brandId)
+                .eq(status != null, Spu::getStatus, status)
+                .orderByDesc(Spu::getCreateTime)
+                .last("LIMIT 10000");
+        return Result.success(productService.list(wrapper));
+    }
 }

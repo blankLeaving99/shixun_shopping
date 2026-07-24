@@ -83,4 +83,21 @@ public class CartController {
         cartService.selectAll(userId, selected);
         return Result.success();
     }
+
+    @Operation(summary = "合并购物车")
+    @PostMapping("/merge")
+    public Result<Void> mergeCart(Authentication authentication,
+                                   @RequestBody List<CartItem> localCartItems) {
+        Long userId = (Long) authentication.getPrincipal();
+        cartService.mergeCart(userId, localCartItems);
+        return Result.success();
+    }
+
+    @Operation(summary = "刷新购物车失效商品")
+    @GetMapping("/check-invalid")
+    public Result<Void> checkInvalid(Authentication authentication) {
+        Long userId = (Long) authentication.getPrincipal();
+        cartService.checkInvalidItems(userId);
+        return Result.success();
+    }
 }

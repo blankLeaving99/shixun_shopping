@@ -89,4 +89,36 @@ public class PaymentController {
         orderService.updateById(order);
         return Result.success();
     }
+
+    @Operation(summary = "支付回调通知")
+    @PostMapping("/notify")
+    public Result<String> payNotify(@RequestBody Map<String, Object> params) {
+        String orderNo = (String) params.get("orderNo");
+        String status = (String) params.getOrDefault("status", "success");
+        Integer payType = (Integer) params.getOrDefault("payType", 1);
+
+        if (orderNo == null || orderNo.isEmpty()) {
+            return Result.error(400, "订单号不能为空");
+        }
+
+        Order order = orderService.getOne(
+            new LambdaQueryWrapper<Order>()
+                .eq(Order::getOrderNo, orderNo)
+                .eq(Order::getStatus, 0)
+        );
+
+        if (order == null) {
+            return Result.error(404, "订单不存在或已处理");
+        }
+
+        if ("success".equals(status)) {
+            order.setStatus(1);
+            order.setPayType(payType);
+            order.setPayTime(LocalDateTime.now());
+            orderService.updateById(order);
+            return Result.success("success");
+        } else {
+            return Result.error(500, "支付失败");
+        }
+    }
 }

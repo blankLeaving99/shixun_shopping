@@ -54,3 +54,8 @@ export const deleteCategory = (id: number) => {
 export const getBrandList = (params: any) => {
   return request.get('/admin/brand/page', { params })
 }
+
+// 导出商品
+export const exportProduct = (params: any) => {
+  return request.get('/admin/product/export', { params, responseType: 'blob' })
+}

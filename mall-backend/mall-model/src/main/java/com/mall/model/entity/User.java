@@ -38,6 +38,8 @@ public class User {
 
     private Integer points;
 
+    private LocalDateTime passwordUpdateTime;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 

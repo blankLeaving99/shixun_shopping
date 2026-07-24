@@ -5,11 +5,17 @@ import com.mall.common.result.PageResult;
 import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.Brand;
+import com.mall.model.entity.BrandCategory;
+import com.mall.dao.mapper.BrandCategoryMapper;
 import com.mall.service.BrandService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Tag(name = "品牌管理")
 @RestController
@@ -18,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 public class AdminBrandController {
 
     private final BrandService brandService;
+    private final BrandCategoryMapper brandCategoryMapper;
 
     @Operation(summary = "分页查询品牌列表")
     @GetMapping("/page")
@@ -27,7 +34,7 @@ public class AdminBrandController {
             @RequestParam(required = false) String name,
             @RequestParam(required = false) Integer status) {
         Page<Brand> pageParam = new Page<>(page, pageSize);
-        var wrapper = new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Brand>();
+        var wrapper = new LambdaQueryWrapper<Brand>();
         wrapper.like(name != null && !name.isEmpty(), Brand::getName, name)
                 .eq(status != null, Brand::getStatus, status)
                 .orderByAsc(Brand::getSort);
@@ -57,6 +64,28 @@ public class AdminBrandController {
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         brandService.removeById(id);
+        return Result.success();
+    }
+
+    @Operation(summary = "获取品牌关联的分类ID列表")
+    @GetMapping("/{id}/categories")
+    public Result<List<Long>> getBrandCategories(@PathVariable Long id) {
+        List<Long> categoryIds = brandCategoryMapper.selectCategoryIdsByBrandId(id);
+        return Result.success(categoryIds);
+    }
+
+    @Operation(summary = "保存品牌关联的分类")
+    @OperLog(module = "品牌管理", operation = "保存品牌分类关联")
+    @PutMapping("/{id}/categories")
+    public Result<Void> saveBrandCategories(@PathVariable Long id, @RequestBody List<Long> categoryIds) {
+        brandCategoryMapper.delete(new LambdaQueryWrapper<BrandCategory>()
+            .eq(BrandCategory::getBrandId, id));
+        for (Long categoryId : categoryIds) {
+            BrandCategory bc = new BrandCategory();
+            bc.setBrandId(id);
+            bc.setCategoryId(categoryId);
+            brandCategoryMapper.insert(bc);
+        }
         return Result.success();
     }
 }

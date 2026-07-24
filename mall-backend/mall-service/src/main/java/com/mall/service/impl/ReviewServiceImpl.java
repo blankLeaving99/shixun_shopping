@@ -7,6 +7,8 @@ import com.mall.common.exception.BusinessException;
 import com.mall.dao.mapper.ReviewMapper;
 import com.mall.model.entity.Review;
 import com.mall.service.ReviewService;
+import com.mall.service.SensitiveWordService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -14,7 +16,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Service
+@RequiredArgsConstructor
 public class ReviewServiceImpl extends ServiceImpl<ReviewMapper, Review> implements ReviewService {
+
+    private final SensitiveWordService sensitiveWordService;
 
     @Override
     public void addReview(Long userId, Review review) {
@@ -25,6 +30,11 @@ public class ReviewServiceImpl extends ServiceImpl<ReviewMapper, Review> impleme
                 .eq(Review::getUserId, userId));
         if (count > 0) {
             throw new BusinessException("您已评价过该商品");
+        }
+
+        // 敏感词过滤
+        if (review.getContent() != null && sensitiveWordService.containsSensitive(review.getContent())) {
+            throw new BusinessException("评价内容包含敏感词，请修改后重试");
         }
 
         review.setUserId(userId);
@@ -94,6 +104,11 @@ public class ReviewServiceImpl extends ServiceImpl<ReviewMapper, Review> impleme
             throw new BusinessException("已超过追评期限");
         }
 
+        // 敏感词过滤
+        if (content != null && sensitiveWordService.containsSensitive(content)) {
+            throw new BusinessException("追评内容包含敏感词，请修改后重试");
+        }
+
         review.setAppendContent(content);
         review.setAppendTime(LocalDateTime.now());
         this.updateById(review);
@@ -125,6 +140,17 @@ public class ReviewServiceImpl extends ServiceImpl<ReviewMapper, Review> impleme
         review.setAuditRemark(remark);
         review.setAuditTime(LocalDateTime.now());
         review.setAuditorId(auditorId);
+        this.updateById(review);
+    }
+
+    @Override
+    public void deleteReview(Long reviewId) {
+        Review review = this.getById(reviewId);
+        if (review == null) {
+            throw new BusinessException("评价不存在");
+        }
+        // 逻辑删除
+        review.setStatus(0);
         this.updateById(review);
     }
 }

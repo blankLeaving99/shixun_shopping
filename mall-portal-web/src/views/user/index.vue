@@ -45,13 +45,14 @@
 
     <!-- 功能列表 -->
     <van-cell-group inset class="menu-group">
+      <van-cell title="每日签到" is-link icon="sign" @click="$router.push('/user/signin')" />
+      <van-cell title="消息中心" is-link icon="bell" @click="$router.push('/user/message')" />
       <van-cell title="收货地址" is-link icon="location-o" @click="$router.push('/user/address')" />
       <van-cell title="我的优惠券" is-link icon="coupon-o" @click="$router.push('/user/coupons')" />
       <van-cell title="领券中心" is-link icon="coupon-o" @click="$router.push('/user/coupon-claim')" />
       <van-cell title="我的积分" is-link icon="point-gift-o" @click="$router.push('/user/points')" />
       <van-cell title="我的售后" is-link icon="shield-o" @click="$router.push('/user/after-sale-list')" />
-      <van-cell title="我的收藏" is-link icon="like-o" @click="$router.push('/user/coupons')" />
-      <van-cell title="我的足迹" is-link icon="eye-o" @click="$router.push('/user/orders')" />
+      <van-cell title="我的评价" is-link icon="comment-o" @click="$router.push('/user/reviews')" />
     </van-cell-group>
 
     <van-cell-group inset class="menu-group">
@@ -60,6 +61,8 @@
       <van-cell title="客服中心" is-link icon="service-o" @click="$router.push('/article')" />
       <van-cell title="意见反馈" is-link icon="comment-o" @click="$router.push('/article')" />
       <van-cell title="关于我们" is-link icon="info-o" @click="$router.push('/article')" />
+      <van-cell title="实名认证" is-link icon="shield-o" @click="$router.push('/user/realname')" />
+      <van-cell title="账号注销" is-link icon="delete-o" @click="$router.push('/user/cancel')" />
     </van-cell-group>
 
     <van-button v-if="userStore.isLoggedIn" type="danger" block class="logout-btn" @click="handleLogout">

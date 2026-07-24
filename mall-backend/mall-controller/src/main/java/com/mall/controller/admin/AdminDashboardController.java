@@ -161,4 +161,50 @@ public class AdminDashboardController {
         }).collect(Collectors.toList());
         return Result.success(result);
     }
+
+    @Operation(summary = "订单统计")
+    @GetMapping("/order-stats")
+    public Result<Map<String, Object>> orderStats() {
+        Map<String, Object> data = new HashMap<>();
+
+        // 各状态订单数量
+        long waitPay = orderService.count(new LambdaQueryWrapper<Order>().eq(Order::getStatus, 0));
+        long waitShip = orderService.count(new LambdaQueryWrapper<Order>().eq(Order::getStatus, 1));
+        long waitReceive = orderService.count(new LambdaQueryWrapper<Order>().eq(Order::getStatus, 2));
+        long completed = orderService.count(new LambdaQueryWrapper<Order>().eq(Order::getStatus, 3));
+        long cancelled = orderService.count(new LambdaQueryWrapper<Order>().eq(Order::getStatus, 4));
+        long refunding = orderService.count(new LambdaQueryWrapper<Order>().eq(Order::getStatus, 5));
+        long total = orderService.count();
+
+        data.put("waitPay", waitPay);
+        data.put("waitShip", waitShip);
+        data.put("waitReceive", waitReceive);
+        data.put("completed", completed);
+        data.put("cancelled", cancelled);
+        data.put("refunding", refunding);
+        data.put("total", total);
+
+        // 转化率
+        if (total > 0) {
+            data.put("completionRate", Math.round(completed * 100.0 / total));
+            data.put("cancelRate", Math.round(cancelled * 100.0 / total));
+        } else {
+            data.put("completionRate", 0);
+            data.put("cancelRate", 0);
+        }
+
+        // 饼图数据（用于前端ECharts）
+        List<Map<String, Object>> pieData = new ArrayList<>();
+        String[] names = {"待付款", "待发货", "待收货", "已完成", "已取消", "退款中"};
+        long[] values = {waitPay, waitShip, waitReceive, completed, cancelled, refunding};
+        for (int i = 0; i < names.length; i++) {
+            Map<String, Object> item = new HashMap<>();
+            item.put("name", names[i]);
+            item.put("value", values[i]);
+            pieData.add(item);
+        }
+        data.put("pieData", pieData);
+
+        return Result.success(data);
+    }
 }

@@ -28,6 +28,16 @@ public class AdminAfterSaleController {
         return Result.success(afterSaleService.getAfterSalePage(status, page, pageSize));
     }
 
+    @Operation(summary = "售后详情")
+    @GetMapping("/{id}")
+    public Result<AfterSale> detail(@PathVariable Long id) {
+        AfterSale afterSale = afterSaleService.getById(id);
+        if (afterSale == null) {
+            return Result.error(404, "售后单不存在");
+        }
+        return Result.success(afterSale);
+    }
+
     @Operation(summary = "审核售后")
     @OperLog(module = "售后管理", operation = "审核售后")
     @PutMapping("/{id}/audit")

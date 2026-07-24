@@ -117,6 +117,36 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '领券中心' }
   },
   {
+    path: '/user/signin',
+    name: 'SignIn',
+    component: () => import('@/views/user/signin.vue'),
+    meta: { title: '签到' }
+  },
+  {
+    path: '/user/message',
+    name: 'Message',
+    component: () => import('@/views/user/message.vue'),
+    meta: { title: '消息中心' }
+  },
+  {
+    path: '/user/realname',
+    name: 'Realname',
+    component: () => import('@/views/user/realname.vue'),
+    meta: { title: '实名认证' }
+  },
+  {
+    path: '/user/cancel',
+    name: 'AccountCancel',
+    component: () => import('@/views/user/cancel.vue'),
+    meta: { title: '账号注销' }
+  },
+  {
+    path: '/group-buy',
+    name: 'GroupBuy',
+    component: () => import('@/views/marketing/group-buy.vue'),
+    meta: { title: '拼团活动' }
+  },
+  {
     path: '/login',
     name: 'Login',
     component: () => import('@/views/auth/login.vue'),
@@ -129,6 +159,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '注册' }
   },
   {
+    path: '/forgot',
+    name: 'ForgotPassword',
+    component: () => import('@/views/auth/forgot.vue'),
+    meta: { title: '忘记密码' }
+  },
+  {
     path: '/article',
     name: 'ArticleList',
     component: () => import('@/views/article/list.vue'),
@@ -139,6 +175,30 @@ const routes: RouteRecordRaw[] = [
     name: 'ArticleDetail',
     component: () => import('@/views/article/detail.vue'),
     meta: { title: '文章详情' }
+  },
+  {
+    path: '/shops',
+    name: 'ShopList',
+    component: () => import('@/views/shop/ShopList.vue'),
+    meta: { title: '店铺列表' }
+  },
+  {
+    path: '/shop/:id',
+    name: 'ShopDetail',
+    component: () => import('@/views/shop/ShopDetail.vue'),
+    meta: { title: '店铺详情' }
+  },
+  {
+    path: '/merchant/apply',
+    name: 'MerchantApply',
+    component: () => import('@/views/merchant/Apply.vue'),
+    meta: { title: '商家入驻' }
+  },
+  {
+    path: '/merchant/center',
+    name: 'MerchantCenter',
+    component: () => import('@/views/merchant/MerchantCenter.vue'),
+    meta: { title: '商家中心' }
   }
 ]
 
@@ -150,7 +210,7 @@ const router = createRouter({
 router.beforeEach((to, _from, next) => {
   document.title = `${to.meta.title || ''} - 商城`
   const token = localStorage.getItem('token')
-  const publicPaths = ['/', '/login', '/register', '/category', '/search', '/article', '/home']
+  const publicPaths = ['/', '/login', '/register', '/forgot', '/category', '/search', '/article', '/home']
   const isPublic = publicPaths.some(p => to.path === p)
     || to.path.startsWith('/product/')
     || to.path.startsWith('/article/')

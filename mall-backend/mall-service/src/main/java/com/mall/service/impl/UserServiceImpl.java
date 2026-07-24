@@ -10,9 +10,13 @@ import com.mall.model.dto.LoginDTO;
 import com.mall.model.dto.RegisterDTO;
 import com.mall.model.dto.UserInfoUpdateDTO;
 import com.mall.model.entity.User;
+import com.mall.model.entity.SysLoginLog;
 import com.mall.model.vo.LoginVO;
+import com.mall.service.SmsService;
+import com.mall.service.SysLoginLogService;
 import com.mall.service.UserService;
 import com.mall.common.util.JwtUtils;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -27,12 +31,19 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     private final JwtUtils jwtUtils;
     private final StringRedisTemplate redisTemplate;
+    private final SmsService smsService;
+    private final SysLoginLogService loginLogService;
+    private final HttpServletRequest request;
 
     @Override
     public LoginVO login(LoginDTO dto) {
-        // 根据用户名查找用户
+        // 根据用户名或手机号查找用户
         User user = this.getOne(new LambdaQueryWrapper<User>()
                 .eq(User::getUsername, dto.getUsername()));
+        if (user == null) {
+            user = this.getOne(new LambdaQueryWrapper<User>()
+                    .eq(User::getPhone, dto.getUsername()));
+        }
 
         if (user == null) {
             throw new BusinessException(ErrorCode.USER_NOT_FOUND, "用户不存在");
@@ -89,6 +100,26 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         vo.setUserId(user.getId());
         vo.setNickname(user.getNickname());
         vo.setAvatar(user.getAvatar());
+
+        // 检查密码是否超过90天未修改
+        boolean forceChange = false;
+        if (user.getPasswordUpdateTime() == null) {
+            forceChange = true;
+        } else if (java.time.Duration.between(user.getPasswordUpdateTime(), java.time.LocalDateTime.now()).toDays() > 90) {
+            forceChange = true;
+        }
+        vo.setForceChangePassword(forceChange);
+
+        // 记录登录日志
+        SysLoginLog log = new SysLoginLog();
+        log.setUserId(user.getId());
+        log.setUsername(user.getUsername());
+        log.setLoginType(0); // 0=用户
+        log.setIp(request.getRemoteAddr());
+        log.setStatus(1);
+        log.setMessage("登录成功");
+        loginLogService.save(log);
+
         return vo;
     }
 
@@ -127,6 +158,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     public void register(RegisterDTO dto) {
+        // 校验短信验证码
+        if (dto.getCode() == null || dto.getCode().isEmpty()) {
+            throw new BusinessException(1003, "验证码不能为空");
+        }
+        if (!smsService.verifyCode(dto.getPhone(), dto.getCode(), "register")) {
+            throw new BusinessException(1003, "验证码错误或已过期");
+        }
+
         // 检查用户名是否已存在
         Long count = this.count(new LambdaQueryWrapper<User>()
                 .eq(User::getUsername, dto.getPhone()));
@@ -193,6 +232,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         User update = new User();
         update.setId(userId);
         update.setPassword(BCrypt.hashpw(newPassword, BCrypt.gensalt()));
+        update.setPasswordUpdateTime(java.time.LocalDateTime.now());
         this.updateById(update);
 
         // 清除Token，强制重新登录

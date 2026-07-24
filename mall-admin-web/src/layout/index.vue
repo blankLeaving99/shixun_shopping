@@ -142,6 +142,7 @@ const handleCommand = (command: string) => {
 
 onMounted(() => {
   fetchMenuList()
+  userStore.loadPermissions()
 })
 </script>
 

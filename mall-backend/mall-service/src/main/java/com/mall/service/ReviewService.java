@@ -37,4 +37,9 @@ public interface ReviewService extends IService<Review> {
      * 审核评价
      */
     void auditReview(Long reviewId, boolean approved, String remark, Long auditorId);
+
+    /**
+     * 删除评价
+     */
+    void deleteReview(Long reviewId);
 }

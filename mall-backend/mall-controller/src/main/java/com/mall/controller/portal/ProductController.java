@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -37,6 +38,7 @@ public class ProductController {
     public Result<PageResult<Spu>> getProductList(
             @RequestParam(value = "categoryId", required = false) Long categoryId,
             @RequestParam(value = "brandId", required = false) Long brandId,
+            @RequestParam(value = "sort", required = false) String sort,
             @RequestParam(value = "page", defaultValue = "1") Integer page,
             @RequestParam(value = "pageSize", defaultValue = "10") Integer pageSize) {
         LambdaQueryWrapper<Spu> wrapper = new LambdaQueryWrapper<>();
@@ -50,7 +52,20 @@ public class ProductController {
         if (brandId != null) {
             wrapper.eq(Spu::getBrandId, brandId);
         }
-        wrapper.orderByDesc(Spu::getSort);
+
+        // 排序
+        if ("price_asc".equals(sort)) {
+            wrapper.orderByAsc(Spu::getPriceMin);
+        } else if ("price_desc".equals(sort)) {
+            wrapper.orderByDesc(Spu::getPriceMax);
+        } else if ("sales_desc".equals(sort)) {
+            wrapper.orderByDesc(Spu::getTotalSales);
+        } else if ("new_desc".equals(sort)) {
+            wrapper.orderByDesc(Spu::getCreateTime);
+        } else {
+            wrapper.orderByDesc(Spu::getSort);
+        }
+
         Page<Spu> pageResult = productService.page(new Page<>(page, pageSize), wrapper);
         PageResult<Spu> result = new PageResult<>();
         result.setList(pageResult.getRecords());
@@ -81,12 +96,37 @@ public class ProductController {
     @GetMapping("/search")
     public Result<PageResult<Spu>> searchProduct(
             @RequestParam(value = "keyword") String keyword,
+            @RequestParam(value = "minPrice", required = false) BigDecimal minPrice,
+            @RequestParam(value = "maxPrice", required = false) BigDecimal maxPrice,
+            @RequestParam(value = "brandIds", required = false) List<Long> brandIds,
+            @RequestParam(value = "sort", required = false) String sort,
             @RequestParam(value = "page", defaultValue = "1") Integer page,
             @RequestParam(value = "pageSize", defaultValue = "10") Integer pageSize) {
         LambdaQueryWrapper<Spu> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Spu::getStatus, 2)
-               .like(Spu::getSpuName, keyword)
-               .orderByDesc(Spu::getSort);
+               .like(Spu::getSpuName, keyword);
+
+        if (minPrice != null) {
+            wrapper.ge(Spu::getPriceMin, minPrice);
+        }
+        if (maxPrice != null) {
+            wrapper.le(Spu::getPriceMax, maxPrice);
+        }
+        if (brandIds != null && !brandIds.isEmpty()) {
+            wrapper.in(Spu::getBrandId, brandIds);
+        }
+
+        // 排序
+        if ("price_asc".equals(sort)) {
+            wrapper.orderByAsc(Spu::getPriceMin);
+        } else if ("price_desc".equals(sort)) {
+            wrapper.orderByDesc(Spu::getPriceMax);
+        } else if ("sales_desc".equals(sort)) {
+            wrapper.orderByDesc(Spu::getTotalSales);
+        } else {
+            wrapper.orderByDesc(Spu::getSort);
+        }
+
         Page<Spu> pageResult = productService.page(new Page<>(page, pageSize), wrapper);
         PageResult<Spu> result = new PageResult<>();
         result.setList(pageResult.getRecords());
@@ -131,5 +171,22 @@ public class ProductController {
         result.put("total", reviewPage.getTotal());
         result.put("stats", reviewService.getReviewStats(id));
         return Result.success(result);
+    }
+
+    @Operation(summary = "获取商品推荐")
+    @GetMapping("/{id}/recommend")
+    public Result<List<Spu>> recommend(@PathVariable Long id) {
+        Spu spu = productService.getById(id);
+        if (spu == null) {
+            return Result.success(List.of());
+        }
+        LambdaQueryWrapper<Spu> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Spu::getStatus, 2)
+               .eq(Spu::getCategoryId, spu.getCategoryId())
+               .ne(Spu::getId, id)
+               .orderByDesc(Spu::getTotalSales)
+               .last("LIMIT 10");
+        List<Spu> recommend = productService.list(wrapper);
+        return Result.success(recommend);
     }
 }

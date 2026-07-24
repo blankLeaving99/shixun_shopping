@@ -40,8 +40,9 @@
           <van-button round block type="primary" native-type="submit" :loading="loading">
             登录
           </van-button>
-          <div class="register-link">
-            还没有账号？<span @click="$router.push('/register')">立即注册</span>
+          <div class="link-row">
+            <span class="forgot-link" @click="$router.push('/forgot')">忘记密码？</span>
+            <span class="register-link" @click="$router.push('/register')">还没有账号？立即注册</span>
           </div>
         </div>
       </van-form>
@@ -110,13 +111,18 @@ onMounted(() => {
   margin-top: 20px;
   padding: 0 16px;
 
-  .register-link {
-    text-align: center;
+  .link-row {
+    display: flex;
+    justify-content: space-between;
     margin-top: 16px;
     font-size: 14px;
     color: #999;
 
-    span {
+    .forgot-link {
+      color: #409eff;
+    }
+
+    .register-link {
       color: #409eff;
     }
   }

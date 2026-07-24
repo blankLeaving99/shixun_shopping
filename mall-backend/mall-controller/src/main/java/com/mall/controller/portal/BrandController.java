@@ -27,4 +27,10 @@ public class BrandController {
                 .orderByAsc(Brand::getSort);
         return Result.success(brandService.list(wrapper));
     }
+
+    @Operation(summary = "品牌详情")
+    @GetMapping("/{id}")
+    public Result<Brand> detail(@PathVariable Long id) {
+        return Result.success(brandService.getById(id));
+    }
 }

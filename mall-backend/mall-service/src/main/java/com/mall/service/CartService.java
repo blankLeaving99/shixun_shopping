@@ -5,7 +5,7 @@ import com.mall.model.entity.CartItem;
 
 import java.util.List;
 
-public interface CartService {
+public interface CartService extends IService<CartItem> {
 
     void addCart(Long userId, Long skuId, Integer count);
 
@@ -20,4 +20,8 @@ public interface CartService {
     Integer getCartCount(Long userId);
 
     void selectAll(Long userId, Boolean selected);
+
+    void mergeCart(Long userId, List<CartItem> localCartItems);
+
+    void checkInvalidItems(Long userId);
 }

@@ -26,6 +26,12 @@ public class SeckillController {
         return Result.success(seckillService.getActiveSeckills());
     }
 
+    @Operation(summary = "秒杀详情")
+    @GetMapping("/{id}")
+    public Result<com.mall.model.entity.SeckillProduct> detail(@PathVariable Long id) {
+        return Result.success(seckillService.getSeckillProductDetail(id));
+    }
+
     @Operation(summary = "秒杀抢购")
     @PostMapping("/buy")
     @RateLimit(count = 1, period = 1)

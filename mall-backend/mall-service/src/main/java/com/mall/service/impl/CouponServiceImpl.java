@@ -264,4 +264,45 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
         userCoupon.setUseTime(null);
         userCouponMapper.updateById(userCoupon);
     }
+
+    @Override
+    @Transactional
+    public void grantToUser(Long couponId, Long userId) {
+        Coupon coupon = this.getById(couponId);
+        if (coupon == null || coupon.getStatus() != 1) {
+            throw new BusinessException(4004, "优惠券不存在或已禁用");
+        }
+        UserCoupon userCoupon = new UserCoupon();
+        userCoupon.setUserId(userId);
+        userCoupon.setCouponId(couponId);
+        userCoupon.setStatus(0);
+        userCoupon.setReceiveTime(LocalDateTime.now());
+        if (coupon.getStartTime() != null) {
+            userCoupon.setExpireTime(coupon.getEndTime());
+        } else {
+            // 默认30天有效期
+            userCoupon.setExpireTime(LocalDateTime.now().plusDays(30));
+        }
+        userCouponMapper.insert(userCoupon);
+    }
+
+    @Override
+    public Map<String, Object> getCouponStats(Long couponId) {
+        long totalIssued = userCouponMapper.selectCount(
+            new LambdaQueryWrapper<UserCoupon>().eq(UserCoupon::getCouponId, couponId));
+        long totalUsed = userCouponMapper.selectCount(
+            new LambdaQueryWrapper<UserCoupon>()
+                .eq(UserCoupon::getCouponId, couponId)
+                .eq(UserCoupon::getStatus, 1));
+        long totalExpired = userCouponMapper.selectCount(
+            new LambdaQueryWrapper<UserCoupon>()
+                .eq(UserCoupon::getCouponId, couponId)
+                .eq(UserCoupon::getStatus, 2));
+        Map<String, Object> stats = new java.util.HashMap<>();
+        stats.put("totalIssued", totalIssued);
+        stats.put("totalUsed", totalUsed);
+        stats.put("totalExpired", totalExpired);
+        stats.put("totalPending", totalIssued - totalUsed - totalExpired);
+        return stats;
+    }
 }

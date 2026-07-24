@@ -45,6 +45,7 @@ public class ProductServiceImpl extends ServiceImpl<SpuMapper, Spu> implements P
         vo.setPriceMin(spu.getPriceMin());
         vo.setPriceMax(spu.getPriceMax());
         vo.setTotalSales(spu.getTotalSales());
+        vo.setVideoUrl(spu.getVideoUrl());
 
         // 获取品牌名称
         Brand brand = brandService.getById(spu.getBrandId());

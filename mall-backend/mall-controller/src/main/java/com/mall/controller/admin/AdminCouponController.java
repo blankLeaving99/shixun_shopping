@@ -11,6 +11,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @Tag(name = "优惠券管理")
 @RestController
 @RequestMapping("/api/admin/coupon")
@@ -63,5 +65,26 @@ public class AdminCouponController {
         coupon.setStatus(status);
         couponService.updateById(coupon);
         return Result.success();
+    }
+
+    @Operation(summary = "删除优惠券")
+    @OperLog(module = "优惠券管理", operation = "删除优惠券")
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable Long id) {
+        couponService.removeById(id);
+        return Result.success();
+    }
+
+    @Operation(summary = "发放优惠券给指定用户")
+    @PostMapping("/{id}/grant")
+    public Result<Void> grantCoupon(@PathVariable Long id, @RequestParam Long userId) {
+        couponService.grantToUser(id, userId);
+        return Result.success();
+    }
+
+    @Operation(summary = "优惠券统计")
+    @GetMapping("/stats")
+    public Result<Map<String, Object>> stats() {
+        return Result.success(couponService.getCouponStats(null));
     }
 }

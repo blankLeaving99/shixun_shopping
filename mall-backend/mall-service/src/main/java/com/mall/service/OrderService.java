@@ -32,4 +32,6 @@ public interface OrderService extends IService<Order> {
     void updateOrderPrice(Long orderId, BigDecimal newPrice, String reason);
 
     void batchDeliver(List<Long> orderIds, String trackingCompany, String trackingNo);
+
+    void refundOrder(Long userId, String orderNo, String reason);
 }

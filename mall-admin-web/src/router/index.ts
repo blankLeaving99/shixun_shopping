@@ -35,6 +35,9 @@ const viewModules: Record<string, () => Promise<any>> = {
   'views/marketing/seckill': () => import('@/views/marketing/seckill.vue'),
   'views/marketing/group-buy': () => import('@/views/marketing/group-buy.vue'),
   'views/marketing/full-reduction': () => import('@/views/marketing/full-reduction.vue'),
+  'views/marketing/points': () => import('@/views/marketing/points.vue'),
+  'views/content/ad': () => import('@/views/content/ad.vue'),
+  'views/content/nav': () => import('@/views/content/nav.vue'),
   'views/system/admin': () => import('@/views/system/admin.vue'),
   'views/system/role': () => import('@/views/system/role.vue'),
   'views/system/menu': () => import('@/views/system/menu.vue'),
@@ -44,7 +47,10 @@ const viewModules: Record<string, () => Promise<any>> = {
   'views/system/login-log': () => import('@/views/system/login-log.vue'),
   'views/system/shipping': () => import('@/views/system/shipping.vue'),
   'views/system/sensitive': () => import('@/views/system/sensitive.vue'),
-  'views/aftersale/list': () => import('@/views/aftersale/list.vue')
+  'views/aftersale/list': () => import('@/views/aftersale/list.vue'),
+  'views/shop/list': () => import('@/views/shop/ShopList.vue'),
+  'views/shop/detail': () => import('@/views/shop/ShopDetail.vue'),
+  'views/shop/apply': () => import('@/views/shop/ApplyList.vue')
 }
 
 // 将后端菜单树转换为路由

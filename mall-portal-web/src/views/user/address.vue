@@ -38,9 +38,12 @@
               :rules="[{ required: true, message: '请输入收货人姓名' }]" />
             <van-field v-model="editForm.receiverPhone" label="手机号" placeholder="请输入手机号"
               :rules="[{ required: true, message: '请输入手机号' }]" />
-            <van-field v-model="editForm.province" label="省份" placeholder="请输入省份" />
-            <van-field v-model="editForm.city" label="城市" placeholder="请输入城市" />
-            <van-field v-model="editForm.district" label="区县" placeholder="请输入区县" />
+            <van-field v-model="editForm.province" label="省份" placeholder="请选择省份" readonly
+              @click="openPicker('province')" />
+            <van-field v-model="editForm.city" label="城市" placeholder="请选择城市" readonly
+              @click="openPicker('city')" />
+            <van-field v-model="editForm.district" label="区县" placeholder="请选择区县" readonly
+              @click="openPicker('district')" />
             <van-field v-model="editForm.detailAddress" label="详细地址" placeholder="请输入详细地址"
               :rules="[{ required: true, message: '请输入详细地址' }]" />
             <van-field v-model="editForm.tag" label="标签" placeholder="如：家、公司、学校" />
@@ -57,6 +60,8 @@
         </van-form>
       </div>
     </van-popup>
+
+    <AddressPicker ref="addressPickerRef" @confirm="onPickerConfirm" />
   </div>
 </template>
 
@@ -65,12 +70,14 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { showConfirmDialog, showToast } from 'vant'
 import request from '@/utils/request'
+import AddressPicker from '@/components/AddressPicker.vue'
 
 const router = useRouter()
 const route = useRoute()
 const addressList = ref<any[]>([])
 const showEdit = ref(false)
 const isFromOrder = route.query.from === 'order'
+const addressPickerRef = ref<InstanceType<typeof AddressPicker>>()
 
 const editForm = reactive({
   id: undefined as number | undefined,
@@ -141,6 +148,16 @@ const onSubmit = async () => {
   showToast('保存成功')
   showEdit.value = false
   fetchList()
+}
+
+const openPicker = () => {
+  addressPickerRef.value?.open()
+}
+
+const onPickerConfirm = (data: { province: string; city: string; district: string }) => {
+  editForm.province = data.province
+  editForm.city = data.city
+  editForm.district = data.district
 }
 
 onMounted(() => {

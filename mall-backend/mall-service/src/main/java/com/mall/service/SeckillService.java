@@ -21,5 +21,15 @@ public interface SeckillService extends IService<SeckillSession> {
 
     List<Map<String, Object>> getActiveSeckills();
 
+    SeckillProduct getSeckillProductDetail(Long seckillProductId);
+
     Map<String, Object> seckillBuy(Long userId, Long seckillProductId);
+
+    void updateSession(SeckillSession session);
+
+    void deleteSession(Long id);
+
+    void updateSeckillProduct(SeckillProduct product);
+
+    void deleteSeckillProduct(Long id);
 }

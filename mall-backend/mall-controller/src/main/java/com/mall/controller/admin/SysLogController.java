@@ -22,10 +22,10 @@ public class SysLogController {
     @Operation(summary = "分页查询操作日志")
     @GetMapping("/page")
     public Result<PageResult<SysOperationLog>> page(
-            @RequestParam(defaultValue = "1") Integer page,
-            @RequestParam(defaultValue = "10") Integer pageSize,
-            @RequestParam(required = false) String username,
-            @RequestParam(required = false) String module) {
+            @RequestParam(value = "page", defaultValue = "1") Integer page,
+            @RequestParam(value = "pageSize", defaultValue = "10") Integer pageSize,
+            @RequestParam(value = "username", required = false) String username,
+            @RequestParam(value = "module", required = false) String module) {
         Page<SysOperationLog> pageParam = new Page<>(page, pageSize);
         LambdaQueryWrapper<SysOperationLog> wrapper = new LambdaQueryWrapper<>();
         wrapper.like(username != null && !username.isEmpty(), SysOperationLog::getUsername, username)

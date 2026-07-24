@@ -8,9 +8,12 @@ import com.mall.common.exception.BusinessException;
 import com.mall.dao.mapper.SysAdminMapper;
 import com.mall.model.dto.LoginDTO;
 import com.mall.model.entity.SysAdmin;
+import com.mall.model.entity.SysLoginLog;
 import com.mall.model.vo.LoginVO;
 import com.mall.common.util.JwtUtils;
 import com.mall.service.AdminService;
+import com.mall.service.SysLoginLogService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -25,6 +28,8 @@ public class AdminServiceImpl extends ServiceImpl<SysAdminMapper, SysAdmin> impl
 
     private final JwtUtils jwtUtils;
     private final StringRedisTemplate redisTemplate;
+    private final SysLoginLogService loginLogService;
+    private final jakarta.servlet.http.HttpServletRequest request;
 
     @Override
     public LoginVO login(LoginDTO dto) {
@@ -82,6 +87,17 @@ public class AdminServiceImpl extends ServiceImpl<SysAdminMapper, SysAdmin> impl
         vo.setUserId(admin.getId());
         vo.setNickname(admin.getRealName());
         vo.setAvatar(admin.getAvatar());
+
+        // 记录登录日志
+        SysLoginLog log = new SysLoginLog();
+        log.setUserId(admin.getId());
+        log.setUsername(admin.getUsername());
+        log.setLoginType(1); // 1=管理员
+        log.setIp(request.getRemoteAddr());
+        log.setStatus(1);
+        log.setMessage("登录成功");
+        loginLogService.save(log);
+
         return vo;
     }
 }

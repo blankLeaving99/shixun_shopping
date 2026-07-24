@@ -39,3 +39,19 @@ export const getBrandList = () => {
 export const getProductRecommend = (productId: number) => {
   return request.get('/product/recommend', { params: { productId } })
 }
+
+export const submitReview = (data: { skuId: number; rating: number; content: string; images?: string; isAnonymous?: boolean }) => {
+  return request.post('/review/add', data)
+}
+
+export const appendReview = (reviewId: number, content: string) => {
+  return request.post(`/review/append/${reviewId}`, { content })
+}
+
+export const setPriceAlert = (productId: number) => {
+  return request.post('/product/alert', { productId })
+}
+
+export const rebuyOrder = (orderNo: string) => {
+  return request.post(`/order/${orderNo}/rebuy`)
+}

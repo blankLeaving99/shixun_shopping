@@ -5,9 +5,11 @@ import com.mall.common.result.Result;
 import com.mall.model.dto.PasswordUpdateDTO;
 import com.mall.model.dto.UserInfoUpdateDTO;
 import com.mall.model.entity.PointsLog;
+import com.mall.model.entity.SignInRecord;
 import com.mall.model.entity.User;
 import com.mall.model.entity.UserPoints;
 import com.mall.dao.mapper.PointsLogMapper;
+import com.mall.dao.mapper.SignInRecordMapper;
 import com.mall.service.UserService;
 import com.mall.service.UserPointsService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -18,7 +20,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Tag(name = "用户信息接口")
 @RestController
@@ -29,6 +36,7 @@ public class UserController {
     private final UserService userService;
     private final UserPointsService userPointsService;
     private final PointsLogMapper pointsLogMapper;
+    private final SignInRecordMapper signInRecordMapper;
 
     @Operation(summary = "获取用户信息")
     @GetMapping("/info")
@@ -77,5 +85,88 @@ public class UserController {
                 .eq(PointsLog::getUserId, userId)
                 .orderByDesc(PointsLog::getCreateTime));
         return Result.success(logs);
+    }
+
+    @Operation(summary = "每日签到")
+    @PostMapping("/sign")
+    public Result<Map<String, Object>> signIn(Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        LocalDate today = LocalDate.now();
+
+        SignInRecord todayRecord = signInRecordMapper.selectOne(
+            new LambdaQueryWrapper<SignInRecord>()
+                .eq(SignInRecord::getUserId, userId)
+                .ge(SignInRecord::getCreateTime, LocalDateTime.of(today, LocalTime.MIN))
+                .le(SignInRecord::getCreateTime, LocalDateTime.of(today, LocalTime.MAX)));
+        if (todayRecord != null) {
+            return Result.error(4001, "今日已签到");
+        }
+
+        SignInRecord yesterdayRecord = signInRecordMapper.selectOne(
+            new LambdaQueryWrapper<SignInRecord>()
+                .eq(SignInRecord::getUserId, userId)
+                .ge(SignInRecord::getCreateTime, LocalDateTime.of(today.minusDays(1), LocalTime.MIN))
+                .le(SignInRecord::getCreateTime, LocalDateTime.of(today.minusDays(1), LocalTime.MAX))
+                .orderByDesc(SignInRecord::getCreateTime)
+                .last("limit 1"));
+
+        int continuousDays = (yesterdayRecord != null) ? yesterdayRecord.getContinuousDays() + 1 : 1;
+        int points = calculateSignPoints(continuousDays);
+
+        SignInRecord record = new SignInRecord();
+        record.setUserId(userId);
+        record.setContinuousDays(continuousDays);
+        record.setPoints(points);
+        record.setSource("daily_sign");
+        signInRecordMapper.insert(record);
+
+        userPointsService.addPoints(userId, points, "sign", record.getId(), "每日签到+" + points);
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("points", points);
+        result.put("continuousDays", continuousDays);
+        return Result.success(result);
+    }
+
+    @Operation(summary = "签到信息")
+    @GetMapping("/sign/info")
+    public Result<Map<String, Object>> signInInfo(Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        LocalDate today = LocalDate.now();
+
+        SignInRecord todayRecord = signInRecordMapper.selectOne(
+            new LambdaQueryWrapper<SignInRecord>()
+                .eq(SignInRecord::getUserId, userId)
+                .ge(SignInRecord::getCreateTime, LocalDateTime.of(today, LocalTime.MIN))
+                .le(SignInRecord::getCreateTime, LocalDateTime.of(today, LocalTime.MAX)));
+
+        SignInRecord latestRecord = signInRecordMapper.selectOne(
+            new LambdaQueryWrapper<SignInRecord>()
+                .eq(SignInRecord::getUserId, userId)
+                .orderByDesc(SignInRecord::getCreateTime)
+                .last("limit 1"));
+
+        List<SignInRecord> monthRecords = signInRecordMapper.selectList(
+            new LambdaQueryWrapper<SignInRecord>()
+                .eq(SignInRecord::getUserId, userId)
+                .ge(SignInRecord::getCreateTime, LocalDateTime.of(today.withDayOfMonth(1), LocalTime.MIN))
+                .le(SignInRecord::getCreateTime, LocalDateTime.of(today, LocalTime.MAX))
+                .orderByAsc(SignInRecord::getCreateTime));
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("signed", todayRecord != null);
+        result.put("continuousDays", latestRecord != null ? latestRecord.getContinuousDays() : 0);
+        result.put("todayPoints", todayRecord != null ? todayRecord.getPoints() : 0);
+        result.put("signDays", monthRecords.size());
+        result.put("signDates", monthRecords.stream()
+            .map(r -> r.getCreateTime().toLocalDate().toString())
+            .toList());
+        return Result.success(result);
+    }
+
+    private int calculateSignPoints(int continuousDays) {
+        if (continuousDays >= 7) return 20;
+        if (continuousDays >= 3) return 15;
+        return 10;
     }
 }

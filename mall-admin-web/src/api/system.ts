@@ -99,3 +99,40 @@ export const getAllRoles = () => {
 export const getMenuTree = () => {
   return request.get('/admin/sys/menu/tree')
 }
+
+// 导出管理员列表
+export const exportAdmin = (params: any) => {
+  return request.get('/admin/sys/admin/export', { params, responseType: 'blob' })
+}
+
+// ========== 运费管理 ==========
+
+// 获取运费模板列表
+export const getShippingTemplates = () => {
+  return request.get('/admin/shipping/template/list')
+}
+
+// 获取运费模板详情
+export const getShippingTemplate = (id: number) => {
+  return request.get(`/admin/shipping/template/${id}`)
+}
+
+// 保存运费模板
+export const saveShippingTemplate = (data: any) => {
+  return request.post('/admin/shipping/template/save', data)
+}
+
+// 删除运费模板
+export const deleteShippingTemplate = (id: number) => {
+  return request.delete(`/admin/shipping/template/${id}`)
+}
+
+// 获取模板地区配置
+export const getShippingRegions = (templateId: number) => {
+  return request.get(`/admin/shipping/template/${templateId}/regions`)
+}
+
+// 保存模板地区配置
+export const saveShippingRegions = (templateId: number, regions: any[]) => {
+  return request.post(`/admin/shipping/template/${templateId}/regions/save`, regions)
+}

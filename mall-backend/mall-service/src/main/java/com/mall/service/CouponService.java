@@ -25,4 +25,8 @@ public interface CouponService extends IService<Coupon> {
     void useCoupon(Long userCouponId, Long orderId);
 
     void releaseCoupon(Long userCouponId);
+
+    void grantToUser(Long couponId, Long userId);
+
+    Map<String, Object> getCouponStats(Long couponId);
 }

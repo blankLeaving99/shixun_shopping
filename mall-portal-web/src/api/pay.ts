@@ -7,3 +7,7 @@ export const createPayment = (data: { orderNo: string; payType: number }) => {
 export const getPayStatus = (orderNo: string) => {
   return request.get(`/pay/status/${orderNo}`)
 }
+
+export const mockPay = (data: { orderNo: string }) => {
+  return request.post('/pay/mock', data)
+}

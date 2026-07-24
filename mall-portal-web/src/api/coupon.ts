@@ -11,3 +11,7 @@ export function receiveCoupon(id: number) {
 export function getMyCoupons(status?: number) {
   return request.get('/coupon/mine', { params: { status } })
 }
+
+export function matchCoupon(data: { productIds: number[]; amount: number }) {
+  return request.post('/coupon/match', data)
+}

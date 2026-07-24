@@ -16,6 +16,8 @@ public class Order {
     @TableId(type = IdType.AUTO)
     private Long id;
 
+    private Long shopId;
+
     private String orderNo;
 
     private Long userId;

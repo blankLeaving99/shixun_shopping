@@ -68,6 +68,15 @@
       <van-stepper v-model="quantity" :min="1" :max="99" />
     </div>
 
+    <!-- 降价提醒 -->
+    <div class="alert-section" v-if="product.originalPrice && product.originalPrice > (currentSku?.price || product.priceMin)">
+      <van-cell title="降价提醒" :value="`原价 ¥${product.originalPrice}`" is-link @click="handlePriceAlert">
+        <template #icon>
+          <van-icon name="bell" color="#ff976a" size="20" />
+        </template>
+      </van-cell>
+    </div>
+
     <!-- 规格参数 -->
     <div class="params-section" v-if="parsedParams && Object.keys(parsedParams).length">
       <div class="section-title">规格参数</div>
@@ -127,7 +136,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { showToast } from 'vant'
-import { getProductDetail, getProductReviews, getProductRecommend } from '@/api/product'
+import { getProductDetail, getProductReviews, getProductRecommend, setPriceAlert } from '@/api/product'
 import { useCartStore } from '@/stores/cart'
 import { useUserStore } from '@/stores/user'
 
@@ -231,6 +240,20 @@ const handleBuyNow = async () => {
     return
   }
   router.push(`/order/confirm?skuId=${currentSku.value.id}&quantity=${quantity.value}`)
+}
+
+const handlePriceAlert = async () => {
+  if (!userStore.isLoggedIn) {
+    showToast('请先登录')
+    router.push('/login')
+    return
+  }
+  try {
+    await setPriceAlert(product.value.id)
+    showToast('已设置降价提醒')
+  } catch {
+    // 静默失败
+  }
 }
 
 onMounted(() => {
@@ -393,6 +416,20 @@ onMounted(() => {
   .label {
     color: #999;
     font-size: 14px;
+  }
+}
+
+.alert-section {
+  margin-top: 12px;
+  background: #fff;
+
+  .van-cell {
+    padding: 12px 16px;
+    align-items: center;
+
+    .van-cell__left-icon {
+      margin-right: 8px;
+    }
   }
 }
 

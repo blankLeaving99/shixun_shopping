@@ -26,6 +26,8 @@ public class CartItem implements Serializable {
 
     private Boolean selected;
 
+    private Boolean invalid;
+
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;

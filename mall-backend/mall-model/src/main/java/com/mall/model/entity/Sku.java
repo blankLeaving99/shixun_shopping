@@ -16,6 +16,8 @@ public class Sku {
     @TableId(type = IdType.AUTO)
     private Long id;
 
+    private Long shopId;
+
     private Long spuId;
 
     private String skuName;

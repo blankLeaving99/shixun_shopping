@@ -4,7 +4,10 @@
       <template #header>
         <div class="card-header">
           <span>商品列表</span>
-          <el-button type="primary" @click="handleAdd">新增商品</el-button>
+          <div>
+            <el-button type="success" @click="handleExport">导出Excel</el-button>
+            <el-button type="primary" @click="handleAdd">新增商品</el-button>
+          </div>
         </div>
       </template>
 
@@ -128,6 +131,24 @@ const handleDelete = async (row: any) => {
   await deleteProduct(row.id)
   ElMessage.success('删除成功')
   fetchList()
+}
+
+const handleExport = async () => {
+  try {
+    const res = await fetch('/api/admin/product/export', {
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+    })
+    const blob = await res.blob()
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `商品列表_${new Date().toISOString().slice(0, 10)}.xlsx`
+    a.click()
+    window.URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  } catch {
+    ElMessage.error('导出失败')
+  }
 }
 
 const getStatusType = (status: number): 'info' | 'warning' | 'success' | 'danger' => {

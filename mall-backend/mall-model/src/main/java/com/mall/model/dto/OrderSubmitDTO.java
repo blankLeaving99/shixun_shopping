@@ -25,4 +25,6 @@ public class OrderSubmitDTO {
     private Boolean usePoints;
 
     private String remark;
+
+    private Long shippingTemplateId;
 }

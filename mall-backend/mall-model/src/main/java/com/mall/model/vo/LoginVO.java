@@ -3,7 +3,6 @@ package com.mall.model.vo;
 import lombok.Data;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
 /**
  * 登录响应VO
@@ -17,4 +16,5 @@ public class LoginVO implements Serializable {
     private Long userId;
     private String nickname;
     private String avatar;
+    private Boolean forceChangePassword;
 }

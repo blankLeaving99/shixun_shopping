@@ -52,11 +52,12 @@
       </div>
     </div>
 
-    <div class="actions-section" v-if="order.status === 0 || order.status === 2 || order.status === 3">
+    <div class="actions-section" v-if="order.status === 0 || order.status === 2 || order.status === 3 || order.status === 4">
       <van-button v-if="order.status === 0" type="default" block @click="handleCancel">取消订单</van-button>
       <van-button v-if="order.status === 0" type="danger" block @click="goPay">去支付</van-button>
       <van-button v-if="order.status === 2" type="primary" block @click="handleConfirm">确认收货</van-button>
       <van-button v-if="order.status === 3" size="small" type="warning" @click="$router.push('/user/after-sale-apply?id=' + order.id)">申请售后</van-button>
+      <van-button v-if="order.status === 3 || order.status === 4" type="primary" block @click="handleRebuy">再次购买</van-button>
     </div>
   </div>
 </template>
@@ -65,7 +66,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { showConfirmDialog, showToast } from 'vant'
-import { getOrderDetail, cancelOrder, confirmReceive } from '@/api/order'
+import { getOrderDetail, cancelOrder, confirmReceive, rebuyOrder } from '@/api/order'
 
 const route = useRoute()
 const router = useRouter()
@@ -106,6 +107,16 @@ const handleConfirm = async () => {
 
 const goPay = () => {
   router.push(`/pay?orderNo=${order.value.orderNo}`)
+}
+
+const handleRebuy = async () => {
+  try {
+    await rebuyOrder(order.value.orderNo)
+    showToast('已加入购物车')
+    router.push('/cart')
+  } catch {
+    // 静默失败
+  }
 }
 
 onMounted(() => {

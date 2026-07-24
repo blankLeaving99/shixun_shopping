@@ -1,6 +1,7 @@
 package com.mall.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mall.common.exception.BusinessException;
 import com.mall.dao.mapper.CartItemMapper;
 import com.mall.dao.mapper.SkuMapper;
@@ -15,7 +16,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class CartServiceImpl implements CartService {
+public class CartServiceImpl extends ServiceImpl<CartItemMapper, CartItem> implements CartService {
 
     private final CartItemMapper cartItemMapper;
     private final SkuMapper skuMapper;
@@ -127,5 +128,53 @@ public class CartServiceImpl implements CartService {
         update.setSelected(selected);
         cartItemMapper.update(update, new LambdaQueryWrapper<CartItem>()
             .eq(CartItem::getUserId, userId));
+    }
+
+    @Override
+    public void mergeCart(Long userId, List<CartItem> localCartItems) {
+        for (CartItem localItem : localCartItems) {
+            Sku sku = skuMapper.selectById(localItem.getSkuId());
+            if (sku == null || sku.getStatus() != 1) {
+                continue;
+            }
+
+            CartItem existing = cartItemMapper.selectOne(
+                new LambdaQueryWrapper<CartItem>()
+                    .eq(CartItem::getUserId, userId)
+                    .eq(CartItem::getSkuId, localItem.getSkuId()));
+
+            if (existing != null) {
+                existing.setCount(Math.min(existing.getCount() + localItem.getCount(), 99));
+                existing.setUpdateTime(LocalDateTime.now());
+                cartItemMapper.updateById(existing);
+            } else {
+                CartItem item = new CartItem();
+                item.setUserId(userId);
+                item.setSkuId(localItem.getSkuId());
+                item.setCount(Math.min(localItem.getCount(), 99));
+                item.setSelected(true);
+                item.setInvalid(false);
+                item.setCreateTime(LocalDateTime.now());
+                item.setUpdateTime(LocalDateTime.now());
+                cartItemMapper.insert(item);
+            }
+        }
+    }
+
+    @Override
+    public void checkInvalidItems(Long userId) {
+        List<CartItem> items = cartItemMapper.selectList(
+            new LambdaQueryWrapper<CartItem>()
+                .eq(CartItem::getUserId, userId));
+
+        for (CartItem item : items) {
+            Sku sku = skuMapper.selectById(item.getSkuId());
+            boolean isInvalid = (sku == null || sku.getStatus() != 1 || sku.getStock() <= 0);
+            if (isInvalid != Boolean.TRUE.equals(item.getInvalid())) {
+                item.setInvalid(isInvalid);
+                item.setUpdateTime(LocalDateTime.now());
+                cartItemMapper.updateById(item);
+            }
+        }
     }
 }

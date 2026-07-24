@@ -70,4 +70,12 @@ public class AdminReviewController {
         Map<String, Object> stats = reviewService.getReviewStats(spuId);
         return Result.success(stats);
     }
+
+    @Operation(summary = "删除评价")
+    @OperLog(module = "评价管理", operation = "删除评价")
+    @DeleteMapping("/{id}")
+    public Result<Void> deleteReview(@PathVariable Long id) {
+        reviewService.deleteReview(id);
+        return Result.success();
+    }
 }

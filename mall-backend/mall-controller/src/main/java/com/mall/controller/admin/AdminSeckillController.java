@@ -52,4 +52,38 @@ public class AdminSeckillController {
     public Result<List<SeckillProduct>> sessionProducts(@PathVariable Long sessionId) {
         return Result.success(seckillService.getSeckillProducts(sessionId));
     }
+
+    @Operation(summary = "更新秒杀场次")
+    @OperLog(module = "秒杀管理", operation = "更新秒杀场次")
+    @PutMapping("/session/{id}")
+    public Result<Void> updateSession(@PathVariable Long id, @RequestBody SeckillSession session) {
+        session.setId(id);
+        seckillService.updateSession(session);
+        return Result.success();
+    }
+
+    @Operation(summary = "删除秒杀场次")
+    @OperLog(module = "秒杀管理", operation = "删除秒杀场次")
+    @DeleteMapping("/session/{id}")
+    public Result<Void> deleteSession(@PathVariable Long id) {
+        seckillService.deleteSession(id);
+        return Result.success();
+    }
+
+    @Operation(summary = "更新秒杀商品")
+    @OperLog(module = "秒杀管理", operation = "更新秒杀商品")
+    @PutMapping("/product/{id}")
+    public Result<Void> updateProduct(@PathVariable Long id, @RequestBody SeckillProduct product) {
+        product.setId(id);
+        seckillService.updateSeckillProduct(product);
+        return Result.success();
+    }
+
+    @Operation(summary = "删除秒杀商品")
+    @OperLog(module = "秒杀管理", operation = "删除秒杀商品")
+    @DeleteMapping("/product/{id}")
+    public Result<Void> deleteProduct(@PathVariable Long id) {
+        seckillService.deleteSeckillProduct(id);
+        return Result.success();
+    }
 }

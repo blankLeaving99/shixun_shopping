@@ -45,6 +45,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 // 后台登录
                 .requestMatchers("/api/admin/auth/login").permitAll()
+                // 商家接口公开（权限由 RequiresShop 注解 + AOP 在方法级别控制）
+                .requestMatchers("/api/shop/**").permitAll()
                 // 文件上传
                 .requestMatchers("/api/common/upload/**").permitAll()
                 // Knife4j/Swagger
