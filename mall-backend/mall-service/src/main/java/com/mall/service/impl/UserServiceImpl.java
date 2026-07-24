@@ -70,6 +70,39 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     @Override
+    public LoginVO refreshToken(String refreshToken) {
+        try {
+            Long userId = jwtUtils.getUserId(refreshToken);
+            String type = jwtUtils.getRole(refreshToken);
+
+            String redisKey = TOKEN_PREFIX + userId;
+            String storedToken = redisTemplate.opsForValue().get(redisKey);
+
+            String newAccessToken = jwtUtils.generateAccessToken(userId, "USER");
+            String newRefreshToken = jwtUtils.generateRefreshToken(userId);
+
+            redisTemplate.opsForValue().set(redisKey, newAccessToken, 2, TimeUnit.HOURS);
+
+            User user = this.getById(userId);
+            LoginVO vo = new LoginVO();
+            vo.setAccessToken(newAccessToken);
+            vo.setRefreshToken(newRefreshToken);
+            vo.setExpiresIn(7200L);
+            vo.setUserId(userId);
+            vo.setNickname(user != null ? user.getNickname() : null);
+            vo.setAvatar(user != null ? user.getAvatar() : null);
+            return vo;
+        } catch (Exception e) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Token无效或已过期");
+        }
+    }
+
+    @Override
+    public void logout(Long userId) {
+        redisTemplate.delete(TOKEN_PREFIX + userId);
+    }
+
+    @Override
     public void register(RegisterDTO dto) {
         // 检查用户名是否已存在
         Long count = this.count(new LambdaQueryWrapper<User>()

@@ -1,5 +1,7 @@
 package com.mall.controller.admin;
 
+import cn.hutool.crypto.digest.BCrypt;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
 import com.mall.common.result.Result;
@@ -9,6 +11,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
 
 @Tag(name = "用户管理")
 @RestController
@@ -26,7 +30,7 @@ public class AdminUserController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Integer status) {
         Page<User> pageParam = new Page<>(page, pageSize);
-        var wrapper = new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<User>();
+        var wrapper = new LambdaQueryWrapper<User>();
         wrapper.and(keyword != null && !keyword.isEmpty(), w ->
                         w.like(User::getNickname, keyword)
                                 .or().like(User::getUsername, keyword)
@@ -41,6 +45,50 @@ public class AdminUserController {
     @GetMapping("/{id}")
     public Result<User> detail(@PathVariable Long id) {
         return Result.success(userService.getById(id));
+    }
+
+    @Operation(summary = "新增用户")
+    @PostMapping
+    public Result<Void> create(@RequestBody User user) {
+        user.setPassword(BCrypt.hashpw(user.getPassword()));
+        user.setCreateTime(null);
+        user.setUpdateTime(null);
+        user.setDeleted(0);
+        if (user.getNickname() == null) {
+            user.setNickname("用户" + user.getPhone().substring(Math.max(0, user.getPhone().length() - 4)));
+        }
+        if (user.getGender() == null) user.setGender(0);
+        if (user.getLevel() == null) user.setLevel(0);
+        if (user.getPoints() == null) user.setPoints(0);
+        if (user.getStatus() == null) user.setStatus(1);
+        userService.save(user);
+        return Result.success();
+    }
+
+    @Operation(summary = "更新用户信息")
+    @PutMapping("/{id}")
+    public Result<Void> update(@PathVariable Long id, @RequestBody User user) {
+        User exist = userService.getById(id);
+        if (exist == null) {
+            return Result.error(404, "用户不存在");
+        }
+        user.setId(id);
+        user.setPassword(null);
+        user.setCreateTime(null);
+        user.setUpdateTime(null);
+        user.setDeleted(null);
+        userService.updateById(user);
+        return Result.success();
+    }
+
+    @Operation(summary = "重置用户密码")
+    @PutMapping("/{id}/password")
+    public Result<Void> resetPassword(@PathVariable Long id, @RequestParam String password) {
+        User user = new User();
+        user.setId(id);
+        user.setPassword(BCrypt.hashpw(password));
+        userService.updateById(user);
+        return Result.success();
     }
 
     @Operation(summary = "更新用户状态")

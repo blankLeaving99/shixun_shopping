@@ -2,6 +2,18 @@ package com.mall.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.mall.model.entity.Coupon;
+import com.mall.model.entity.UserCoupon;
+
+import java.math.BigDecimal;
+import java.util.List;
 
 public interface CouponService extends IService<Coupon> {
+
+    List<Coupon> getAvailableCoupons(Long userId);
+
+    UserCoupon receiveCoupon(Long userId, Long couponId);
+
+    List<UserCoupon> getUserCoupons(Long userId, Integer status);
+
+    BigDecimal calculateDiscount(Long userId, Long couponId, BigDecimal orderAmount);
 }

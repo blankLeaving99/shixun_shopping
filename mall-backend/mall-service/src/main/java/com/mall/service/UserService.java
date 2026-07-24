@@ -13,6 +13,10 @@ public interface UserService extends IService<User> {
 
     void register(RegisterDTO dto);
 
+    LoginVO refreshToken(String refreshToken);
+
+    void logout(Long userId);
+
     User getUserById(Long id);
 
     void updateUserInfo(Long userId, UserInfoUpdateDTO dto);

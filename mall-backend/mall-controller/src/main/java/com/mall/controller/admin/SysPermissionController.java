@@ -23,4 +23,26 @@ public class SysPermissionController {
     public Result<List<SysPermission>> tree() {
         return Result.success(sysPermissionService.getPermissionTree());
     }
+
+    @Operation(summary = "新增权限")
+    @PostMapping
+    public Result<Void> create(@RequestBody SysPermission permission) {
+        sysPermissionService.save(permission);
+        return Result.success();
+    }
+
+    @Operation(summary = "更新权限")
+    @PutMapping("/{id}")
+    public Result<Void> update(@PathVariable Long id, @RequestBody SysPermission permission) {
+        permission.setId(id);
+        sysPermissionService.updateById(permission);
+        return Result.success();
+    }
+
+    @Operation(summary = "删除权限")
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable Long id) {
+        sysPermissionService.removeById(id);
+        return Result.success();
+    }
 }

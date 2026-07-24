@@ -15,7 +15,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Tag(name = "仪表盘")
@@ -70,8 +73,22 @@ public class AdminDashboardController {
     public Result<Map<String, Object>> salesTrend(
             @RequestParam(defaultValue = "7") Integer days) {
         Map<String, Object> data = new HashMap<>();
-        data.put("labels", new String[]{});
-        data.put("values", new BigDecimal[]{});
+        List<String> labels = new ArrayList<>();
+        List<BigDecimal> values = new ArrayList<>();
+
+        LocalDate today = LocalDate.now();
+        for (int i = days - 1; i >= 0; i--) {
+            LocalDate date = today.minusDays(i);
+            LocalDateTime dayStart = LocalDateTime.of(date, LocalTime.MIN);
+            LocalDateTime dayEnd = LocalDateTime.of(date, LocalTime.MAX);
+
+            BigDecimal daySales = orderService.getTodaySales(dayStart, dayEnd);
+            labels.add(date.format(DateTimeFormatter.ofPattern("MM-dd")));
+            values.add(daySales);
+        }
+
+        data.put("labels", labels);
+        data.put("values", values);
         return Result.success(data);
     }
 }

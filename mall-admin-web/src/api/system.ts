@@ -30,9 +30,44 @@ export const addRole = (data: any) => {
   return request.post('/admin/sys/role', data)
 }
 
+// 更新角色
+export const updateRole = (id: number, data: any) => {
+  return request.put(`/admin/sys/role/${id}`, data)
+}
+
+// 删除角色
+export const deleteRole = (id: number) => {
+  return request.delete(`/admin/sys/role/${id}`)
+}
+
+// 获取角色已分配的权限ID
+export const getRolePermissions = (roleId: number) => {
+  return request.get(`/admin/sys/role/${roleId}/permissions`)
+}
+
+// 分配角色权限
+export const assignRolePermissions = (roleId: number, permissionIds: number[]) => {
+  return request.put(`/admin/sys/role/${roleId}/permissions`, permissionIds)
+}
+
 // 获取权限树
 export const getPermissionTree = () => {
   return request.get('/admin/sys/permission/tree')
+}
+
+// 新增权限（菜单）
+export const addPermission = (data: any) => {
+  return request.post('/admin/sys/permission', data)
+}
+
+// 更新权限（菜单）
+export const updatePermission = (id: number, data: any) => {
+  return request.put(`/admin/sys/permission/${id}`, data)
+}
+
+// 删除权限（菜单）
+export const deletePermission = (id: number) => {
+  return request.delete(`/admin/sys/permission/${id}`)
 }
 
 // 获取仪表盘数据
