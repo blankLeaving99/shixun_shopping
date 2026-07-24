@@ -5,6 +5,7 @@ import com.mall.common.result.Result;
 import com.mall.model.entity.MerchantMessage;
 import com.mall.model.entity.Shop;
 import com.mall.model.vo.OrderDetailVO;
+import com.mall.security.annotation.RequiresShop;
 import com.mall.security.util.MerchantContext;
 import com.mall.service.MerchantService;
 import com.mall.service.ShopService;
@@ -19,6 +20,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/merchant")
 @RequiredArgsConstructor
+@RequiresShop
 public class MerchantController {
 
     private final MerchantService merchantService;

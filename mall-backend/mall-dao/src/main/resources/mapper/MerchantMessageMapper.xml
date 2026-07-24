@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall.dao.mapper.MerchantMessageMapper">
+
+    <resultMap id="MerchantMessageResult" type="com.mall.model.entity.MerchantMessage">
+        <id property="id" column="id"/>
+        <result property="shopId" column="shop_id"/>
+        <result property="orderId" column="order_id"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="type" column="type"/>
+        <result property="isRead" column="is_read"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <select id="selectById" resultMap="MerchantMessageResult">
+        SELECT * FROM merchant_message WHERE id = #{id}
+    </select>
+
+    <select id="selectByShopId" resultMap="MerchantMessageResult">
+        SELECT * FROM merchant_message WHERE shop_id = #{shopId} ORDER BY create_time DESC
+    </select>
+
+    <select id="selectUnreadCount" resultType="int">
+        SELECT COUNT(*) FROM merchant_message WHERE shop_id = #{shopId} AND is_read = 0
+    </select>
+
+    <update id="markRead">
+        UPDATE merchant_message SET is_read = 1 WHERE id = #{id}
+    </update>
+
+    <update id="markAllRead">
+        UPDATE merchant_message SET is_read = 1 WHERE shop_id = #{shopId} AND is_read = 0
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM merchant_message WHERE id = #{id}
+    </delete>
+
+    <select id="countByShopId" resultType="int">
+        SELECT COUNT(*) FROM merchant_message WHERE shop_id = #{shopId}
+    </select>
+
+</mapper>

@@ -4,6 +4,7 @@ import com.mall.common.result.PageResult;
 import com.mall.common.result.Result;
 import com.mall.model.entity.Shop;
 import com.mall.model.entity.ShopApply;
+import com.mall.security.annotation.RequiresShop;
 import com.mall.security.util.MerchantContext;
 import com.mall.service.ShopService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,6 +30,7 @@ public class ShopController {
 
     @Operation(summary = "获取我的店铺")
     @GetMapping("/my")
+    @RequiresShop
     public Result<Shop> getMyShop() {
         Long userId = MerchantContext.getUserId();
         return Result.success(shopService.getMyShop(userId));
@@ -36,6 +38,7 @@ public class ShopController {
 
     @Operation(summary = "更新店铺信息")
     @PutMapping("/my")
+    @RequiresShop
     public Result<Void> updateShop(@RequestBody Shop shop) {
         Long userId = MerchantContext.getUserId();
         shopService.updateShop(userId, shop);

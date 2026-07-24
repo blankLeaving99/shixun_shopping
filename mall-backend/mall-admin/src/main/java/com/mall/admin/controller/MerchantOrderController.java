@@ -4,6 +4,7 @@ import com.mall.common.result.PageResult;
 import com.mall.common.result.Result;
 import com.mall.model.entity.MerchantMessage;
 import com.mall.model.vo.OrderDetailVO;
+import com.mall.security.annotation.RequiresShop;
 import com.mall.service.MerchantService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,6 +29,7 @@ public class MerchantOrderController {
 
     @Operation(summary = "分页查询商家订单列表")
     @GetMapping("/page")
+    @RequiresShop
     public Result<PageResult<OrderDetailVO>> page(
             @RequestParam Long shopId,
             @RequestParam(defaultValue = "1") Integer page,
@@ -38,6 +40,7 @@ public class MerchantOrderController {
 
     @Operation(summary = "获取商家订单详情")
     @GetMapping("/{shopId}/{orderId}")
+    @RequiresShop
     public Result<PageResult<OrderDetailVO>> detail(
             @PathVariable Long shopId,
             @PathVariable Long orderId) {
@@ -54,6 +57,7 @@ public class MerchantOrderController {
 
     @Operation(summary = "商家发货")
     @PostMapping("/{shopId}/{orderId}/ship")
+    @RequiresShop
     public Result<Void> ship(
             @PathVariable Long shopId,
             @PathVariable Long orderId,
@@ -69,6 +73,7 @@ public class MerchantOrderController {
 
     @Operation(summary = "查询商家消息列表")
     @GetMapping("/{shopId}/message/page")
+    @RequiresShop
     public Result<PageResult<MerchantMessage>> messagePage(
             @PathVariable Long shopId,
             @RequestParam(defaultValue = "1") Integer page,
@@ -78,6 +83,7 @@ public class MerchantOrderController {
 
     @Operation(summary = "标记消息已读")
     @PutMapping("/{shopId}/message/{messageId}/read")
+    @RequiresShop
     public Result<Void> readMessage(
             @PathVariable Long shopId,
             @PathVariable Long messageId) {
@@ -87,6 +93,7 @@ public class MerchantOrderController {
 
     @Operation(summary = "获取未读消息数量")
     @GetMapping("/{shopId}/message/unread-count")
+    @RequiresShop
     public Result<Integer> unreadCount(@PathVariable Long shopId) {
         return Result.success(merchantService.getUnreadCount(shopId));
     }

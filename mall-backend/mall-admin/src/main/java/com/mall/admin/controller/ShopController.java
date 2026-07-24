@@ -6,6 +6,7 @@ import com.mall.common.result.PageResult;
 import com.mall.common.result.Result;
 import com.mall.model.entity.Shop;
 import com.mall.model.entity.ShopApply;
+import com.mall.security.annotation.RequiresShop;
 import com.mall.service.ShopService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -38,6 +39,7 @@ public class ShopController {
 
     @Operation(summary = "获取店铺详情")
     @GetMapping("/{id}")
+    @RequiresShop(param = "id")
     public Result<Shop> detail(@PathVariable Long id) {
         return Result.success(shopService.getById(id));
     }
