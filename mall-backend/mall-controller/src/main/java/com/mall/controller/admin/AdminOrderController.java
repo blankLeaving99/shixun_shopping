@@ -3,6 +3,7 @@ package com.mall.controller.admin;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.Order;
 import com.mall.model.entity.OrderItem;
@@ -54,6 +55,7 @@ public class AdminOrderController {
     }
 
     @Operation(summary = "订单发货")
+    @OperLog(module = "订单管理", operation = "订单发货")
     @PutMapping("/{id}/deliver")
     public Result<Void> deliver(@PathVariable Long id) {
         Order order = orderService.getById(id);
@@ -66,6 +68,7 @@ public class AdminOrderController {
     }
 
     @Operation(summary = "更新订单备注")
+    @OperLog(module = "订单管理", operation = "更新订单备注")
     @PutMapping("/{id}/remark")
     public Result<Void> updateRemark(@PathVariable Long id, @RequestBody Map<String, String> body) {
         Order order = orderService.getById(id);
@@ -77,6 +80,7 @@ public class AdminOrderController {
     }
 
     @Operation(summary = "关闭订单")
+    @OperLog(module = "订单管理", operation = "关闭订单")
     @PutMapping("/{id}/close")
     public Result<Void> close(@PathVariable Long id) {
         Order order = orderService.getById(id);

@@ -1,5 +1,6 @@
 package com.mall.controller.admin;
 
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.PageResult;
 import com.mall.common.result.Result;
 import com.mall.model.dto.SeckillProductDTO;
@@ -31,6 +32,7 @@ public class AdminSeckillController {
     }
 
     @Operation(summary = "创建秒杀场次")
+    @OperLog(module = "秒杀管理", operation = "创建秒杀场次")
     @PostMapping("/session")
     public Result<Void> createSession(@RequestBody SeckillSession session) {
         seckillService.createSession(session);
@@ -38,6 +40,7 @@ public class AdminSeckillController {
     }
 
     @Operation(summary = "添加秒杀商品")
+    @OperLog(module = "秒杀管理", operation = "添加秒杀商品")
     @PostMapping("/product")
     public Result<Void> addProduct(@Valid @RequestBody SeckillProductDTO dto) {
         seckillService.addSeckillProduct(dto);

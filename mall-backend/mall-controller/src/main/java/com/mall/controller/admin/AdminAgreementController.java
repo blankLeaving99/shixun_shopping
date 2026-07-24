@@ -2,6 +2,7 @@ package com.mall.controller.admin;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.Agreement;
 import com.mall.service.AgreementService;
@@ -35,6 +36,7 @@ public class AdminAgreementController {
     }
 
     @Operation(summary = "创建协议")
+    @OperLog(module = "协议管理", operation = "新增协议")
     @PostMapping
     public Result<Void> create(@RequestBody Agreement agreement) {
         agreementService.save(agreement);
@@ -42,6 +44,7 @@ public class AdminAgreementController {
     }
 
     @Operation(summary = "更新协议")
+    @OperLog(module = "协议管理", operation = "修改协议")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody Agreement agreement) {
         agreement.setId(id);
@@ -50,6 +53,7 @@ public class AdminAgreementController {
     }
 
     @Operation(summary = "删除协议")
+    @OperLog(module = "协议管理", operation = "删除协议")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         agreementService.removeById(id);

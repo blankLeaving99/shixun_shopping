@@ -95,7 +95,7 @@ public class ProductController {
     }
 
     @Operation(summary = "搜索建议")
-    @GetMapping("/suggest")
+    @GetMapping("/search/suggest")
     public Result<List<String>> searchSuggest(@RequestParam(value = "keyword") String keyword) {
         LambdaQueryWrapper<Spu> wrapper = new LambdaQueryWrapper<>();
         wrapper.like(Spu::getSpuName, keyword)
@@ -108,32 +108,8 @@ public class ProductController {
     }
 
     @Operation(summary = "热门搜索")
-    @GetMapping("/hot")
-    public Result<List<Spu>> getHotProducts() {
-        LambdaQueryWrapper<Spu> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Spu::getStatus, 2)
-               .orderByDesc(Spu::getTotalSales)
-               .last("LIMIT 10");
-        List<Spu> hotProducts = productService.list(wrapper);
-        return Result.success(hotProducts);
-    }
-
-    @Operation(summary = "搜索建议")
-    @GetMapping("/search/suggest")
-    public Result<List<String>> searchSuggestAlias(@RequestParam(value = "keyword") String keyword) {
-        LambdaQueryWrapper<Spu> wrapper = new LambdaQueryWrapper<>();
-        wrapper.like(Spu::getSpuName, keyword)
-               .select(Spu::getSpuName)
-               .last("LIMIT 10");
-        List<String> suggestions = productService.list(wrapper).stream()
-                .map(Spu::getSpuName)
-                .collect(Collectors.toList());
-        return Result.success(suggestions);
-    }
-
-    @Operation(summary = "热门搜索")
     @GetMapping("/search/hot")
-    public Result<List<Spu>> getHotProductsAlias() {
+    public Result<List<Spu>> getHotProducts() {
         LambdaQueryWrapper<Spu> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Spu::getStatus, 2)
                .orderByDesc(Spu::getTotalSales)

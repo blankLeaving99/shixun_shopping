@@ -4,6 +4,7 @@ import cn.hutool.crypto.digest.BCrypt;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.dao.mapper.SysAdminRoleMapper;
 import com.mall.dao.mapper.SysRoleMapper;
@@ -48,6 +49,7 @@ public class SysAdminController {
     }
 
     @Operation(summary = "创建管理员")
+    @OperLog(module = "管理员管理", operation = "新增管理员")
     @PostMapping
     public Result<Void> create(@RequestBody SysAdmin admin) {
         admin.setPassword(BCrypt.hashpw(admin.getPassword(), BCrypt.gensalt()));
@@ -56,6 +58,7 @@ public class SysAdminController {
     }
 
     @Operation(summary = "更新管理员")
+    @OperLog(module = "管理员管理", operation = "修改管理员")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody SysAdmin admin) {
         admin.setId(id);
@@ -69,6 +72,7 @@ public class SysAdminController {
     }
 
     @Operation(summary = "删除管理员")
+    @OperLog(module = "管理员管理", operation = "删除管理员")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         adminService.removeById(id);
@@ -86,6 +90,7 @@ public class SysAdminController {
     }
 
     @Operation(summary = "分配管理员角色")
+    @OperLog(module = "管理员管理", operation = "分配角色")
     @PutMapping("/{id}/roles")
     public Result<Void> assignRoles(@PathVariable Long id, @RequestBody List<Long> roleIds) {
         sysAdminRoleMapper.delete(new LambdaQueryWrapper<SysAdminRole>()

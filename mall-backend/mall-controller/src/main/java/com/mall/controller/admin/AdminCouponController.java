@@ -2,6 +2,7 @@ package com.mall.controller.admin;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.Coupon;
 import com.mall.service.CouponService;
@@ -37,6 +38,7 @@ public class AdminCouponController {
     }
 
     @Operation(summary = "创建优惠券")
+    @OperLog(module = "优惠券管理", operation = "新增优惠券")
     @PostMapping
     public Result<Void> create(@RequestBody Coupon coupon) {
         couponService.save(coupon);
@@ -44,6 +46,7 @@ public class AdminCouponController {
     }
 
     @Operation(summary = "编辑优惠券")
+    @OperLog(module = "优惠券管理", operation = "修改优惠券")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody Coupon coupon) {
         coupon.setId(id);
@@ -52,6 +55,7 @@ public class AdminCouponController {
     }
 
     @Operation(summary = "启用/停用优惠券")
+    @OperLog(module = "优惠券管理", operation = "启用/停用优惠券")
     @PutMapping("/{id}/status")
     public Result<Void> updateStatus(@PathVariable Long id, @RequestParam Integer status) {
         Coupon coupon = new Coupon();

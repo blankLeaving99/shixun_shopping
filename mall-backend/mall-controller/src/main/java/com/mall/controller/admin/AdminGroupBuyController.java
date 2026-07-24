@@ -2,6 +2,7 @@ package com.mall.controller.admin;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.GroupBuy;
 import com.mall.service.GroupBuyService;
@@ -35,9 +36,27 @@ public class AdminGroupBuyController {
     }
 
     @Operation(summary = "创建拼团活动")
+    @OperLog(module = "拼团管理", operation = "新增拼团活动")
     @PostMapping
     public Result<Void> create(@RequestBody GroupBuy groupBuy) {
         groupBuyService.save(groupBuy);
+        return Result.success();
+    }
+
+    @Operation(summary = "修改拼团活动")
+    @OperLog(module = "拼团管理", operation = "修改拼团活动")
+    @PutMapping("/{id}")
+    public Result<Void> update(@PathVariable Long id, @RequestBody GroupBuy groupBuy) {
+        groupBuy.setId(id);
+        groupBuyService.updateById(groupBuy);
+        return Result.success();
+    }
+
+    @Operation(summary = "删除拼团活动")
+    @OperLog(module = "拼团管理", operation = "删除拼团活动")
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable Long id) {
+        groupBuyService.removeById(id);
         return Result.success();
     }
 }

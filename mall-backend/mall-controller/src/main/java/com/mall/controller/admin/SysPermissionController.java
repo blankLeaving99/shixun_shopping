@@ -1,5 +1,6 @@
 package com.mall.controller.admin;
 
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.SysPermission;
 import com.mall.service.SysPermissionService;
@@ -26,6 +27,7 @@ public class SysPermissionController {
     }
 
     @Operation(summary = "新增权限")
+    @OperLog(module = "权限管理", operation = "新增权限")
     @PostMapping
     public Result<Void> create(@RequestBody SysPermission permission) {
         sysPermissionService.save(permission);
@@ -33,6 +35,7 @@ public class SysPermissionController {
     }
 
     @Operation(summary = "更新权限")
+    @OperLog(module = "权限管理", operation = "修改权限")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody SysPermission permission) {
         permission.setId(id);
@@ -41,6 +44,7 @@ public class SysPermissionController {
     }
 
     @Operation(summary = "删除权限")
+    @OperLog(module = "权限管理", operation = "删除权限")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         sysPermissionService.removeById(id);

@@ -1,5 +1,6 @@
 package com.mall.controller.admin;
 
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.common.util.JwtUtils;
 import com.mall.model.dto.LoginDTO;
@@ -22,6 +23,7 @@ public class AdminAuthController {
     private final JwtUtils jwtUtils;
 
     @Operation(summary = "管理员登录")
+    @OperLog(module = "管理员登录", operation = "管理员登录")
     @PostMapping("/login")
     public Result<LoginVO> login(@Valid @RequestBody LoginDTO dto) {
         LoginVO loginVO = adminService.login(dto);

@@ -1,0 +1,1 @@
+import{r as e}from"./index-YFghPZCj.js";function l(){return e.get("/aftersale/list")}function p(t){return e.post("/aftersale/apply",t)}function f(t,a,r){return e.put(`/aftersale/${t}/ship`,null,{params:{trackingCompany:a,trackingNo:r}})}export{p as a,l as g,f as s};

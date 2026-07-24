@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { login as loginApi, register as registerApi } from '@/api/auth'
-import { getCartCount } from '@/api/cart'
+import { login as loginApi, register as registerApi, getUserInfo as getUserInfoApi } from '@/api/auth'
 import router from '@/router'
 
 export const useUserStore = defineStore('user', () => {
@@ -38,6 +37,16 @@ export const useUserStore = defineStore('user', () => {
     return userInfo.value
   }
 
+  const fetchUserInfo = async () => {
+    try {
+      const res: any = await getUserInfoApi()
+      userInfo.value = res.data
+      localStorage.setItem('userInfo', JSON.stringify(res.data))
+    } catch (e) {
+      console.error('Failed to fetch user info', e)
+    }
+  }
+
   return {
     token,
     userInfo,
@@ -45,6 +54,7 @@ export const useUserStore = defineStore('user', () => {
     login,
     register,
     logout,
-    getUserInfo
+    getUserInfo,
+    fetchUserInfo
   }
 })

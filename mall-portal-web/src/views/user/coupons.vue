@@ -55,7 +55,7 @@ const handleTabChange = () => {
 }
 
 const handleUse = (item: any) => {
-  router.push('/')
+  router.push('/category')
 }
 
 onMounted(() => {

@@ -39,14 +39,23 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
 
         List<Coupon> allAvailable = this.list(wrapper);
 
-        long receivedCount = userCouponMapper.selectCount(
+        // Build per-user received count map
+        Map<Long, Integer> receivedMap = new HashMap<>();
+        if (userId != null) {
+            List<UserCoupon> userCoupons = userCouponMapper.selectList(
                 new LambdaQueryWrapper<UserCoupon>()
-                        .eq(UserCoupon::getUserId, userId)
-                        .in(UserCoupon::getCouponId,
-                                allAvailable.stream().map(Coupon::getId).collect(Collectors.toList()))
-        );
+                    .eq(UserCoupon::getUserId, userId));
+            for (UserCoupon uc : userCoupons) {
+                receivedMap.merge(uc.getCouponId(), 1, Integer::sum);
+            }
+        }
 
-        return allAvailable;
+        // Filter out coupons where user has reached the per-user limit
+        final Map<Long, Integer> finalReceivedMap = receivedMap;
+        return allAvailable.stream().filter(coupon -> {
+            Integer received = finalReceivedMap.getOrDefault(coupon.getId(), 0);
+            return received < coupon.getPerLimit();
+        }).collect(Collectors.toList());
     }
 
     @Override
@@ -66,7 +75,13 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
             throw new BusinessException(ErrorCode.COUPON_INVALID, "不在领取时间范围内");
         }
 
-        if (coupon.getRemainCount() <= 0) {
+        // Use conditional update to prevent race condition on remainCount
+        boolean updated = baseMapper.update(null,
+                new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Coupon>()
+                        .eq(Coupon::getId, couponId)
+                        .gt(Coupon::getRemainCount, 0)
+                        .setSql("remain_count = remain_count - 1")) > 0;
+        if (!updated) {
             throw new BusinessException(ErrorCode.COUPON_INVALID, "优惠券已领完");
         }
 
@@ -75,11 +90,13 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
                         .eq(UserCoupon::getUserId, userId)
                         .eq(UserCoupon::getCouponId, couponId));
         if (userReceived >= coupon.getPerLimit()) {
+            // Roll back remainCount since the user can't actually receive
+            baseMapper.update(null,
+                    new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Coupon>()
+                            .eq(Coupon::getId, couponId)
+                            .setSql("remain_count = remain_count + 1"));
             throw new BusinessException(ErrorCode.COUPON_INVALID, "已达到领取上限");
         }
-
-        coupon.setRemainCount(coupon.getRemainCount() - 1);
-        this.updateById(coupon);
 
         UserCoupon userCoupon = new UserCoupon();
         userCoupon.setUserId(userId);

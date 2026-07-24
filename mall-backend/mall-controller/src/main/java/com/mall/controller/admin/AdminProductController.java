@@ -2,6 +2,7 @@ package com.mall.controller.admin;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.Spu;
 import com.mall.model.vo.ProductDetailVO;
@@ -46,6 +47,7 @@ public class AdminProductController {
     }
 
     @Operation(summary = "创建商品")
+    @OperLog(module = "商品管理", operation = "新增商品")
     @PostMapping
     public Result<Void> create(@RequestBody Spu spu) {
         productService.save(spu);
@@ -53,6 +55,7 @@ public class AdminProductController {
     }
 
     @Operation(summary = "更新商品")
+    @OperLog(module = "商品管理", operation = "修改商品")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody Spu spu) {
         spu.setId(id);
@@ -61,6 +64,7 @@ public class AdminProductController {
     }
 
     @Operation(summary = "删除商品")
+    @OperLog(module = "商品管理", operation = "删除商品")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         productService.removeById(id);
@@ -68,6 +72,7 @@ public class AdminProductController {
     }
 
     @Operation(summary = "更新商品状态")
+    @OperLog(module = "商品管理", operation = "上下架商品")
     @PutMapping("/{id}/status")
     public Result<Void> updateStatus(@PathVariable Long id, @RequestParam Integer status) {
         Spu spu = new Spu();

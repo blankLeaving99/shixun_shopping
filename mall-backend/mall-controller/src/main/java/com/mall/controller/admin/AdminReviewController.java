@@ -3,6 +3,7 @@ package com.mall.controller.admin;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.Review;
 import com.mall.service.ReviewService;
@@ -41,6 +42,7 @@ public class AdminReviewController {
     }
 
     @Operation(summary = "审核评价")
+    @OperLog(module = "评价管理", operation = "审核评价")
     @PutMapping("/{id}/audit")
     public Result<Void> auditReview(@PathVariable Long id,
                                     @RequestBody Map<String, Object> params,
@@ -53,6 +55,7 @@ public class AdminReviewController {
     }
 
     @Operation(summary = "商家回复评价")
+    @OperLog(module = "评价管理", operation = "回复评价")
     @PostMapping("/{id}/reply")
     public Result<Void> replyReview(@PathVariable Long id,
                                     @RequestBody Map<String, String> params) {

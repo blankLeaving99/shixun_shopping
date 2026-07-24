@@ -2,6 +2,7 @@ package com.mall.controller.admin;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.Article;
 import com.mall.service.ArticleService;
@@ -37,6 +38,7 @@ public class AdminArticleController {
     }
 
     @Operation(summary = "创建文章")
+    @OperLog(module = "文章管理", operation = "新增文章")
     @PostMapping
     public Result<Void> create(@RequestBody Article article) {
         articleService.save(article);
@@ -44,6 +46,7 @@ public class AdminArticleController {
     }
 
     @Operation(summary = "更新文章")
+    @OperLog(module = "文章管理", operation = "修改文章")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody Article article) {
         article.setId(id);
@@ -52,6 +55,7 @@ public class AdminArticleController {
     }
 
     @Operation(summary = "删除文章")
+    @OperLog(module = "文章管理", operation = "删除文章")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         articleService.removeById(id);

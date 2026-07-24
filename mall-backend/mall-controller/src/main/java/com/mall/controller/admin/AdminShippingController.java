@@ -1,5 +1,6 @@
 package com.mall.controller.admin;
 
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.PageResult;
 import com.mall.common.result.Result;
 import com.mall.model.entity.ShippingTemplate;
@@ -26,6 +27,7 @@ public class AdminShippingController {
     }
 
     @Operation(summary = "新增运费模板")
+    @OperLog(module = "运费模板管理", operation = "新增运费模板")
     @PostMapping
     public Result<Void> create(@RequestBody ShippingTemplate template) {
         shippingService.createTemplate(template);
@@ -33,6 +35,7 @@ public class AdminShippingController {
     }
 
     @Operation(summary = "修改运费模板")
+    @OperLog(module = "运费模板管理", operation = "修改运费模板")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody ShippingTemplate template) {
         template.setId(id);
@@ -41,6 +44,7 @@ public class AdminShippingController {
     }
 
     @Operation(summary = "删除运费模板")
+    @OperLog(module = "运费模板管理", operation = "删除运费模板")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         shippingService.deleteTemplate(id);

@@ -1,5 +1,6 @@
 package com.mall.controller.admin;
 
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.ArticleCategory;
 import com.mall.service.ArticleCategoryService;
@@ -25,6 +26,7 @@ public class AdminArticleCategoryController {
     }
 
     @Operation(summary = "新增文章分类")
+    @OperLog(module = "文章分类管理", operation = "新增文章分类")
     @PostMapping
     public Result<Void> create(@RequestBody ArticleCategory category) {
         articleCategoryService.save(category);
@@ -32,6 +34,7 @@ public class AdminArticleCategoryController {
     }
 
     @Operation(summary = "修改文章分类")
+    @OperLog(module = "文章分类管理", operation = "修改文章分类")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody ArticleCategory category) {
         category.setId(id);
@@ -40,6 +43,7 @@ public class AdminArticleCategoryController {
     }
 
     @Operation(summary = "删除文章分类")
+    @OperLog(module = "文章分类管理", operation = "删除文章分类")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         articleCategoryService.removeById(id);

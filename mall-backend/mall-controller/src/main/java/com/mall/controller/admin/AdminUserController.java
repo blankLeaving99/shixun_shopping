@@ -4,6 +4,7 @@ import cn.hutool.crypto.digest.BCrypt;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.User;
 import com.mall.service.UserService;
@@ -48,6 +49,7 @@ public class AdminUserController {
     }
 
     @Operation(summary = "新增用户")
+    @OperLog(module = "用户管理", operation = "新增用户")
     @PostMapping
     public Result<Void> create(@RequestBody User user) {
         user.setPassword(BCrypt.hashpw(user.getPassword(), BCrypt.gensalt()));
@@ -66,6 +68,7 @@ public class AdminUserController {
     }
 
     @Operation(summary = "更新用户信息")
+    @OperLog(module = "用户管理", operation = "修改用户")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody User user) {
         User exist = userService.getById(id);
@@ -82,6 +85,7 @@ public class AdminUserController {
     }
 
     @Operation(summary = "重置用户密码")
+    @OperLog(module = "用户管理", operation = "重置用户密码")
     @PutMapping("/{id}/password")
     public Result<Void> resetPassword(@PathVariable Long id, @RequestParam String password) {
         User user = new User();
@@ -92,6 +96,7 @@ public class AdminUserController {
     }
 
     @Operation(summary = "更新用户状态")
+    @OperLog(module = "用户管理", operation = "启用/停用用户")
     @PutMapping("/{id}/status")
     public Result<Void> updateStatus(@PathVariable Long id, @RequestParam Integer status) {
         User user = new User();

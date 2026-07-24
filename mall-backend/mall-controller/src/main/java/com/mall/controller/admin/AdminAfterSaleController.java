@@ -1,5 +1,6 @@
 package com.mall.controller.admin;
 
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.AfterSale;
 import com.mall.service.AfterSaleService;
@@ -28,6 +29,7 @@ public class AdminAfterSaleController {
     }
 
     @Operation(summary = "审核售后")
+    @OperLog(module = "售后管理", operation = "审核售后")
     @PutMapping("/{id}/audit")
     public Result<Void> audit(@PathVariable Long id,
                               @RequestParam boolean approved,
@@ -37,6 +39,7 @@ public class AdminAfterSaleController {
     }
 
     @Operation(summary = "确认收货")
+    @OperLog(module = "售后管理", operation = "确认收货")
     @PutMapping("/{id}/receive")
     public Result<Void> receive(@PathVariable Long id,
                                 @RequestParam(required = false) String remark) {
@@ -45,6 +48,7 @@ public class AdminAfterSaleController {
     }
 
     @Operation(summary = "退款处理")
+    @OperLog(module = "售后管理", operation = "退款处理")
     @PutMapping("/{id}/refund")
     public Result<Void> refund(@PathVariable Long id,
                                @RequestParam(required = false) String remark) {

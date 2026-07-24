@@ -2,6 +2,7 @@ package com.mall.controller.admin;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.Brand;
 import com.mall.service.BrandService;
@@ -35,6 +36,7 @@ public class AdminBrandController {
     }
 
     @Operation(summary = "创建品牌")
+    @OperLog(module = "品牌管理", operation = "新增品牌")
     @PostMapping
     public Result<Void> create(@RequestBody Brand brand) {
         brandService.save(brand);
@@ -42,6 +44,7 @@ public class AdminBrandController {
     }
 
     @Operation(summary = "更新品牌")
+    @OperLog(module = "品牌管理", operation = "修改品牌")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody Brand brand) {
         brand.setId(id);
@@ -50,6 +53,7 @@ public class AdminBrandController {
     }
 
     @Operation(summary = "删除品牌")
+    @OperLog(module = "品牌管理", operation = "删除品牌")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         brandService.removeById(id);

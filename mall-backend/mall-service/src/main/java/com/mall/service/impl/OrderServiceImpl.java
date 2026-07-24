@@ -2,6 +2,7 @@ package com.mall.service.impl;
 
 import cn.hutool.core.util.IdUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mall.common.exception.BusinessException;
@@ -70,14 +71,16 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             if (sku == null || sku.getStatus() != 1) {
                 throw new BusinessException("商品不存在或已下架");
             }
-            if (sku.getStock() < count) {
-                throw new BusinessException("商品库存不足");
-            }
 
-            // 扣减库存
-            sku.setStock(sku.getStock() - count);
-            sku.setLockedStock(sku.getLockedStock() + count);
-            skuMapper.updateById(sku);
+            // 扣减库存（原子操作：条件更新 stock >= count 才扣减）
+            int rows = skuMapper.update(null, new LambdaUpdateWrapper<Sku>()
+                    .eq(Sku::getId, skuId)
+                    .ge(Sku::getStock, count)
+                    .setSql("stock = stock - " + count)
+                    .setSql("locked_stock = locked_stock + " + count));
+            if (rows == 0) {
+                throw new BusinessException(2002, "库存不足");
+            }
 
             OrderItem item = new OrderItem();
             item.setSkuId(skuId);
@@ -226,12 +229,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                         .eq(OrderItem::getOrderId, order.getId()));
 
         for (OrderItem item : items) {
-            Sku sku = skuMapper.selectById(item.getSkuId());
-            if (sku != null) {
-                sku.setStock(sku.getStock() + item.getQuantity());
-                sku.setLockedStock(sku.getLockedStock() - item.getQuantity());
-                skuMapper.updateById(sku);
-            }
+            // 释放库存（原子操作）
+            skuMapper.update(null, new LambdaUpdateWrapper<Sku>()
+                    .eq(Sku::getId, item.getSkuId())
+                    .setSql("stock = stock + " + item.getQuantity())
+                    .setSql("locked_stock = GREATEST(locked_stock - " + item.getQuantity() + ", 0)"));
         }
 
         // 更新订单状态
@@ -260,12 +262,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                         .eq(OrderItem::getOrderId, order.getId()));
 
         for (OrderItem item : items) {
-            Sku sku = skuMapper.selectById(item.getSkuId());
-            if (sku != null) {
-                sku.setLockedStock(sku.getLockedStock() - item.getQuantity());
-                sku.setSales(sku.getSales() + item.getQuantity());
-                skuMapper.updateById(sku);
-            }
+            // 释放锁定库存并增加销量（原子操作）
+            skuMapper.update(null, new LambdaUpdateWrapper<Sku>()
+                    .eq(Sku::getId, item.getSkuId())
+                    .setSql("locked_stock = GREATEST(locked_stock - " + item.getQuantity() + ", 0)")
+                    .setSql("sales = sales + " + item.getQuantity()));
         }
 
         // 更新订单状态

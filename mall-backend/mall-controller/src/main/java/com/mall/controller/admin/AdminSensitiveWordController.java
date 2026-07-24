@@ -1,5 +1,6 @@
 package com.mall.controller.admin;
 
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.PageResult;
 import com.mall.common.result.Result;
 import com.mall.model.entity.SensitiveWord;
@@ -26,6 +27,7 @@ public class AdminSensitiveWordController {
     }
 
     @Operation(summary = "添加敏感词")
+    @OperLog(module = "敏感词管理", operation = "新增敏感词")
     @PostMapping
     public Result<Void> add(@RequestBody SensitiveWord word) {
         sensitiveWordService.addWord(word);
@@ -33,6 +35,7 @@ public class AdminSensitiveWordController {
     }
 
     @Operation(summary = "更新敏感词")
+    @OperLog(module = "敏感词管理", operation = "修改敏感词")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody SensitiveWord word) {
         word.setId(id);
@@ -41,6 +44,7 @@ public class AdminSensitiveWordController {
     }
 
     @Operation(summary = "删除敏感词")
+    @OperLog(module = "敏感词管理", operation = "删除敏感词")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         sensitiveWordService.deleteWord(id);

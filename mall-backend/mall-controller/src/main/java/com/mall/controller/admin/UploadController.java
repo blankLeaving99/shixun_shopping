@@ -1,5 +1,6 @@
 package com.mall.controller.admin;
 
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.common.util.FileUploadUtil;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,6 +18,7 @@ public class UploadController {
     private final FileUploadUtil fileUploadUtil;
 
     @Operation(summary = "上传图片")
+    @OperLog(module = "文件上传", operation = "上传图片")
     @PostMapping("/image")
     public Result<String> uploadImage(@RequestParam("file") MultipartFile file) {
         String url = fileUploadUtil.uploadImage(file);
@@ -24,6 +26,7 @@ public class UploadController {
     }
 
     @Operation(summary = "上传文件")
+    @OperLog(module = "文件上传", operation = "上传文件")
     @PostMapping("/file")
     public Result<String> uploadFile(@RequestParam("file") MultipartFile file) {
         String url = fileUploadUtil.upload(file);

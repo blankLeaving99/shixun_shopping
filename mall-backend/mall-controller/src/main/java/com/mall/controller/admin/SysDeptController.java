@@ -1,6 +1,7 @@
 package com.mall.controller.admin;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.SysDept;
 import com.mall.service.SysDeptService;
@@ -28,6 +29,7 @@ public class SysDeptController {
     }
 
     @Operation(summary = "创建部门")
+    @OperLog(module = "部门管理", operation = "新增部门")
     @PostMapping
     public Result<Void> create(@RequestBody SysDept dept) {
         sysDeptService.createDept(dept);
@@ -35,6 +37,7 @@ public class SysDeptController {
     }
 
     @Operation(summary = "更新部门")
+    @OperLog(module = "部门管理", operation = "修改部门")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody SysDept dept) {
         dept.setId(id);
@@ -43,6 +46,7 @@ public class SysDeptController {
     }
 
     @Operation(summary = "删除部门")
+    @OperLog(module = "部门管理", operation = "删除部门")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         sysDeptService.deleteDept(id);

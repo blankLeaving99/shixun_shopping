@@ -2,6 +2,7 @@ package com.mall.controller.admin;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.Notice;
 import com.mall.service.NoticeService;
@@ -37,6 +38,7 @@ public class AdminNoticeController {
     }
 
     @Operation(summary = "创建公告")
+    @OperLog(module = "公告管理", operation = "新增公告")
     @PostMapping
     public Result<Void> create(@RequestBody Notice notice) {
         noticeService.save(notice);
@@ -44,6 +46,7 @@ public class AdminNoticeController {
     }
 
     @Operation(summary = "更新公告")
+    @OperLog(module = "公告管理", operation = "修改公告")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody Notice notice) {
         notice.setId(id);
@@ -52,6 +55,7 @@ public class AdminNoticeController {
     }
 
     @Operation(summary = "删除公告")
+    @OperLog(module = "公告管理", operation = "删除公告")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         noticeService.removeById(id);

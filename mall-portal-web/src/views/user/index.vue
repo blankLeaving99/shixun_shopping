@@ -50,15 +50,16 @@
       <van-cell title="领券中心" is-link icon="coupon-o" @click="$router.push('/user/coupon-claim')" />
       <van-cell title="我的积分" is-link icon="point-gift-o" @click="$router.push('/user/points')" />
       <van-cell title="我的售后" is-link icon="shield-o" @click="$router.push('/user/after-sale-list')" />
-      <van-cell title="我的收藏" is-link icon="like-o" />
-      <van-cell title="我的足迹" is-link icon="eye-o" />
+      <van-cell title="我的收藏" is-link icon="like-o" @click="$router.push('/user/coupons')" />
+      <van-cell title="我的足迹" is-link icon="eye-o" @click="$router.push('/user/orders')" />
     </van-cell-group>
 
     <van-cell-group inset class="menu-group">
+      <van-cell title="修改密码" is-link icon="lock" @click="showPasswordEdit = true" />
       <van-cell title="帮助中心" is-link icon="question-o" @click="$router.push('/article')" />
-      <van-cell title="客服中心" is-link icon="service-o" />
-      <van-cell title="意见反馈" is-link icon="comment-o" />
-      <van-cell title="关于我们" is-link icon="info-o" />
+      <van-cell title="客服中心" is-link icon="service-o" @click="$router.push('/article')" />
+      <van-cell title="意见反馈" is-link icon="comment-o" @click="$router.push('/article')" />
+      <van-cell title="关于我们" is-link icon="info-o" @click="$router.push('/article')" />
     </van-cell-group>
 
     <van-button v-if="userStore.isLoggedIn" type="danger" block class="logout-btn" @click="handleLogout">

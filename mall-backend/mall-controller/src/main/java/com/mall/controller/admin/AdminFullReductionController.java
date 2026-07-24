@@ -2,6 +2,7 @@ package com.mall.controller.admin;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.FullReduction;
 import com.mall.service.FullReductionService;
@@ -35,9 +36,27 @@ public class AdminFullReductionController {
     }
 
     @Operation(summary = "创建满减活动")
+    @OperLog(module = "满减管理", operation = "新增满减活动")
     @PostMapping
     public Result<Void> create(@RequestBody FullReduction fullReduction) {
         fullReductionService.save(fullReduction);
+        return Result.success();
+    }
+
+    @Operation(summary = "修改满减活动")
+    @OperLog(module = "满减管理", operation = "修改满减活动")
+    @PutMapping("/{id}")
+    public Result<Void> update(@PathVariable Long id, @RequestBody FullReduction fullReduction) {
+        fullReduction.setId(id);
+        fullReductionService.updateById(fullReduction);
+        return Result.success();
+    }
+
+    @Operation(summary = "删除满减活动")
+    @OperLog(module = "满减管理", operation = "删除满减活动")
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable Long id) {
+        fullReductionService.removeById(id);
         return Result.success();
     }
 }

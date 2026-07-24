@@ -1,6 +1,7 @@
 package com.mall.controller.admin;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.SysConfig;
 import com.mall.service.SysConfigService;
@@ -29,6 +30,7 @@ public class SysConfigController {
     }
 
     @Operation(summary = "更新配置值")
+    @OperLog(module = "系统配置", operation = "修改配置")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody SysConfig config) {
         config.setId(id);
@@ -37,6 +39,7 @@ public class SysConfigController {
     }
 
     @Operation(summary = "批量更新配置值")
+    @OperLog(module = "系统配置", operation = "批量修改配置")
     @PutMapping("/batch")
     public Result<Void> batchUpdate(@RequestBody List<SysConfig> configs) {
         sysConfigService.updateBatchById(configs);

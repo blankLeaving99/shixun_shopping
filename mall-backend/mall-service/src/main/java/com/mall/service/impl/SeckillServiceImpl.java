@@ -128,7 +128,9 @@ public class SeckillServiceImpl extends ServiceImpl<SeckillSessionMapper, Seckil
     @Override
     public Map<String, Object> seckillBuy(Long userId, Long seckillProductId) {
         String userKey = "seckill:user:" + userId + ":" + seckillProductId;
-        if (Boolean.TRUE.equals(redisTemplate.hasKey(userKey))) {
+        // Atomic SETNX: claim the user slot before doing any work
+        Boolean alreadyPurchased = redisTemplate.opsForValue().setIfAbsent(userKey, "1", 24, TimeUnit.HOURS);
+        if (!Boolean.TRUE.equals(alreadyPurchased)) {
             throw new BusinessException(2003, "您已参与过该秒杀");
         }
 
@@ -153,13 +155,15 @@ public class SeckillServiceImpl extends ServiceImpl<SeckillSessionMapper, Seckil
         Long result = redisTemplate.execute(redisScript, List.of(stockKey), "1");
 
         if (result == null || result == -1) {
+            // Rollback user key since stock check failed
+            redisTemplate.delete(userKey);
             throw new BusinessException(5002, "秒杀商品不存在或库存异常");
         }
         if (result == 0) {
+            // Rollback user key since stock is exhausted
+            redisTemplate.delete(userKey);
             throw new BusinessException(5002, "已抢完");
         }
-
-        redisTemplate.opsForValue().set(userKey, "1", 24, TimeUnit.HOURS);
 
         Map<String, Object> resultMap = new HashMap<>();
         resultMap.put("seckillProductId", seckillProductId);

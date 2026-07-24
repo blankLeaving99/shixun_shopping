@@ -2,6 +2,7 @@ package com.mall.controller.admin;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.model.entity.Banner;
 import com.mall.service.BannerService;
@@ -35,6 +36,7 @@ public class AdminBannerController {
     }
 
     @Operation(summary = "创建轮播图")
+    @OperLog(module = "轮播图管理", operation = "新增轮播图")
     @PostMapping
     public Result<Void> create(@RequestBody Banner banner) {
         bannerService.save(banner);
@@ -42,6 +44,7 @@ public class AdminBannerController {
     }
 
     @Operation(summary = "更新轮播图")
+    @OperLog(module = "轮播图管理", operation = "修改轮播图")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody Banner banner) {
         banner.setId(id);
@@ -50,6 +53,7 @@ public class AdminBannerController {
     }
 
     @Operation(summary = "删除轮播图")
+    @OperLog(module = "轮播图管理", operation = "删除轮播图")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         bannerService.removeById(id);

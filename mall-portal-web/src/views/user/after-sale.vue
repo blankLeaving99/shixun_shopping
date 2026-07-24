@@ -21,20 +21,34 @@
     </van-cell-group>
 
     <div class="actions" v-if="afterSale.status === 1 && afterSale.type === 2">
-      <van-button type="primary" block @click="showReturnDialog = true">填写退货单号</van-button>
+      <van-button type="primary" block @click="handleReturn(afterSale.id)">填写退货单号</van-button>
     </div>
+
+    <van-popup v-model:show="showReturnDialog" position="bottom" round>
+      <div class="return-form">
+        <div class="form-title">填写退货物流</div>
+        <van-field v-model="returnForm.trackingCompany" label="快递公司" placeholder="请输入快递公司" />
+        <van-field v-model="returnForm.trackingNo" label="快递单号" placeholder="请输入快递单号" />
+        <div class="form-actions">
+          <van-button type="primary" block @click="submitReturn">提交</van-button>
+        </div>
+      </div>
+    </van-popup>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { showToast } from 'vant'
+import { showToast, showSuccessToast } from 'vant'
 import request from '@/utils/request'
+import { shipAfterSale } from '@/api/after-sale'
 
 const route = useRoute()
 const afterSale = ref<any>({})
 const showReturnDialog = ref(false)
+const returnForm = reactive({ trackingCompany: '', trackingNo: '' })
+const currentAfterSaleId = ref(0)
 
 const statusText = computed(() => {
   const map: Record<number, string> = {
@@ -69,6 +83,24 @@ const fetchDetail = async () => {
   } catch (error) {
     console.error(error)
   }
+}
+
+const handleReturn = (id: number) => {
+  currentAfterSaleId.value = id
+  returnForm.trackingCompany = ''
+  returnForm.trackingNo = ''
+  showReturnDialog.value = true
+}
+
+const submitReturn = async () => {
+  if (!returnForm.trackingCompany || !returnForm.trackingNo) {
+    showToast('请填写完整信息')
+    return
+  }
+  await shipAfterSale(currentAfterSaleId.value, returnForm.trackingCompany, returnForm.trackingNo)
+  showSuccessToast('提交成功')
+  showReturnDialog.value = false
+  fetchDetail()
 }
 
 onMounted(() => {
@@ -107,5 +139,21 @@ onMounted(() => {
 
 .actions {
   padding: 16px;
+}
+
+.return-form {
+  padding: 20px;
+
+  .form-title {
+    font-size: 18px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .form-actions {
+    margin-top: 20px;
+    padding: 0 16px;
+  }
 }
 </style>

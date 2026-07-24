@@ -82,7 +82,7 @@
 
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
-import { searchProduct, getHotSearch } from '@/api/product'
+import { searchProduct, getHotSearch, searchSuggest } from '@/api/product'
 
 const keyword = ref('')
 const showSuggestions = ref(false)
@@ -144,17 +144,25 @@ const fetchHotSearch = async () => {
   }
 }
 
-watch(keyword, async (val) => {
-  if (!val) {
+let suggestTimer: ReturnType<typeof setTimeout> | null = null
+const onInput = async () => {
+  if (!keyword.value) {
     suggestions.value = []
     return
   }
   try {
-    const res: any = await searchProduct({ keyword: val, page: 1, pageSize: 10 })
-    suggestions.value = (res.data?.list || []).map((item: any) => item.spuName).slice(0, 10)
+    const res: any = await searchSuggest(keyword.value)
+    suggestions.value = res.data || []
   } catch (error) {
     console.error(error)
   }
+}
+
+watch(keyword, (val) => {
+  if (suggestTimer) clearTimeout(suggestTimer)
+  suggestTimer = setTimeout(() => {
+    onInput()
+  }, 300)
 })
 
 onMounted(() => {

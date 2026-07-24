@@ -1,9 +1,11 @@
 package com.mall.controller.portal;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
 import com.mall.common.result.Result;
+import com.mall.dao.mapper.ArticleMapper;
 import com.mall.model.entity.Article;
 import com.mall.service.ArticleService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 public class ArticleController {
 
     private final ArticleService articleService;
+    private final ArticleMapper articleMapper;
 
     @Operation(summary = "文章列表")
     @GetMapping("/list")
@@ -42,8 +45,10 @@ public class ArticleController {
         if (article == null || article.getStatus() != 1) {
             return Result.error(404, "文章不存在");
         }
-        article.setViewCount(article.getViewCount() + 1);
-        articleService.updateById(article);
+        // Use SQL increment to avoid race condition
+        articleMapper.update(null, new LambdaUpdateWrapper<Article>()
+                .eq(Article::getId, id)
+                .setSql("view_count = view_count + 1"));
         return Result.success(article);
     }
 }

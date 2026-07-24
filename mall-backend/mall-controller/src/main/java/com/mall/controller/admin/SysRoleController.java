@@ -3,6 +3,7 @@ package com.mall.controller.admin;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.Result;
 import com.mall.dao.mapper.SysRolePermissionMapper;
 import com.mall.model.entity.SysRole;
@@ -42,6 +43,7 @@ public class SysRoleController {
     }
 
     @Operation(summary = "创建角色")
+    @OperLog(module = "角色管理", operation = "新增角色")
     @PostMapping
     public Result<Void> create(@RequestBody SysRole role) {
         sysRoleService.save(role);
@@ -49,6 +51,7 @@ public class SysRoleController {
     }
 
     @Operation(summary = "更新角色")
+    @OperLog(module = "角色管理", operation = "修改角色")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody SysRole role) {
         role.setId(id);
@@ -57,6 +60,7 @@ public class SysRoleController {
     }
 
     @Operation(summary = "删除角色")
+    @OperLog(module = "角色管理", operation = "删除角色")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         sysRoleService.removeById(id);
@@ -74,6 +78,7 @@ public class SysRoleController {
     }
 
     @Operation(summary = "分配角色权限")
+    @OperLog(module = "角色管理", operation = "分配权限")
     @PutMapping("/{roleId}/permissions")
     public Result<Void> assignPermissions(@PathVariable Long roleId, @RequestBody List<Long> permissionIds) {
         sysRolePermissionMapper.delete(new LambdaQueryWrapper<SysRolePermission>()
