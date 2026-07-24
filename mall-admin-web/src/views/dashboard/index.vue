@@ -55,7 +55,7 @@
               </el-radio-group>
             </div>
           </template>
-          <div class="chart-placeholder">图表区域（需集成ECharts）</div>
+          <div ref="salesChartRef" style="width: 100%; height: 350px;"></div>
         </el-card>
       </el-col>
       <el-col :span="8">
@@ -65,12 +65,7 @@
               <span>订单状态</span>
             </div>
           </template>
-          <div class="order-status-list">
-            <div class="status-item" v-for="item in orderStatus" :key="item.label" @click="goPage(item.path)" style="cursor:pointer">
-              <span class="label">{{ item.label }}</span>
-              <span class="value">{{ item.value }}</span>
-            </div>
-          </div>
+          <div ref="orderChartRef" style="width: 100%; height: 350px;"></div>
         </el-card>
       </el-col>
     </el-row>
@@ -78,24 +73,115 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { getDashboardOverview, getSalesTrend } from '@/api/system'
+import * as echarts from 'echarts'
 
 const router = useRouter()
 const overview = ref<any>({})
 const trendDays = ref(7)
 let timer: ReturnType<typeof setInterval> | null = null
 
+const salesChartRef = ref<HTMLElement>()
+const orderChartRef = ref<HTMLElement>()
+let salesChart: echarts.ECharts | null = null
+let orderChart: echarts.ECharts | null = null
+
 const orderStatus = ref([
-  { label: '待付款', value: 0, path: '/order/list' },
-  { label: '待发货', value: 0, path: '/order/list' },
-  { label: '待收货', value: 0, path: '/order/list' },
-  { label: '已完成', value: 0, path: '/order/list' }
+  { label: '待付款', value: 0 },
+  { label: '待发货', value: 0 },
+  { label: '待收货', value: 0 },
+  { label: '已完成', value: 0 }
 ])
 
 const goPage = (path: string) => {
   router.push(path)
+}
+
+const initSalesChart = (data: any[]) => {
+  if (!salesChartRef.value) return
+  if (!salesChart) {
+    salesChart = echarts.init(salesChartRef.value)
+  }
+  salesChart.setOption({
+    tooltip: {
+      trigger: 'axis',
+      formatter: '{b}<br/>销售额: ¥{c}'
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '3%',
+      containLabel: true
+    },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: data.map(d => d.date),
+      axisLabel: {
+        formatter: (val: string) => val.substring(5)
+      }
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: {
+        formatter: '¥{value}'
+      }
+    },
+    series: [{
+      name: '销售额',
+      data: data.map(d => d.amount),
+      type: 'line',
+      smooth: true,
+      areaStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: 'rgba(64, 158, 255, 0.3)' },
+          { offset: 1, color: 'rgba(64, 158, 255, 0.05)' }
+        ])
+      },
+      lineStyle: { color: '#409EFF', width: 2 },
+      itemStyle: { color: '#409EFF' }
+    }]
+  })
+}
+
+const initOrderChart = (data: { label: string; value: number }[]) => {
+  if (!orderChartRef.value) return
+  if (!orderChart) {
+    orderChart = echarts.init(orderChartRef.value)
+  }
+  orderChart.setOption({
+    tooltip: {
+      trigger: 'item',
+      formatter: '{b}: {c} ({d}%)'
+    },
+    legend: {
+      orient: 'vertical',
+      left: 'left',
+      top: 'center'
+    },
+    series: [{
+      name: '订单状态',
+      type: 'pie',
+      radius: ['40%', '70%'],
+      center: ['60%', '50%'],
+      avoidLabelOverlap: false,
+      itemStyle: {
+        borderRadius: 6,
+        borderColor: '#fff',
+        borderWidth: 2
+      },
+      label: {
+        show: true,
+        formatter: '{b}\n{d}%'
+      },
+      emphasis: {
+        label: { show: true, fontSize: 14, fontWeight: 'bold' }
+      },
+      data: data.map(d => ({ name: d.label, value: d.value }))
+    }]
+  })
 }
 
 const fetchOverview = async () => {
@@ -103,11 +189,13 @@ const fetchOverview = async () => {
     const res: any = await getDashboardOverview()
     overview.value = res.data
     orderStatus.value = [
-      { label: '待付款', value: res.data.waitPay ?? 0, path: '/order/list' },
-      { label: '待发货', value: res.data.waitShip ?? 0, path: '/order/list' },
-      { label: '待收货', value: res.data.waitReceive ?? 0, path: '/order/list' },
-      { label: '已完成', value: res.data.completed ?? 0, path: '/order/list' }
+      { label: '待付款', value: res.data.waitPay ?? 0 },
+      { label: '待发货', value: res.data.waitShip ?? 0 },
+      { label: '待收货', value: res.data.waitReceive ?? 0 },
+      { label: '已完成', value: res.data.completed ?? 0 }
     ]
+    await nextTick()
+    initOrderChart(orderStatus.value)
   } catch (error) {
     console.error(error)
   }
@@ -115,19 +203,32 @@ const fetchOverview = async () => {
 
 const fetchTrend = async () => {
   try {
-    await getSalesTrend({ days: trendDays.value })
+    const res: any = await getSalesTrend({ days: trendDays.value })
+    const data = res.data || []
+    await nextTick()
+    initSalesChart(data)
   } catch (error) {
     console.error(error)
   }
 }
 
+const handleResize = () => {
+  salesChart?.resize()
+  orderChart?.resize()
+}
+
 onMounted(() => {
   fetchOverview()
+  fetchTrend()
   timer = setInterval(fetchOverview, 30000)
+  window.addEventListener('resize', handleResize)
 })
 
 onUnmounted(() => {
   if (timer) clearInterval(timer)
+  salesChart?.dispose()
+  orderChart?.dispose()
+  window.removeEventListener('resize', handleResize)
 })
 </script>
 
@@ -156,36 +257,5 @@ onUnmounted(() => {
 
 .mt-20 {
   margin-top: 20px;
-}
-
-.chart-placeholder {
-  height: 300px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f5f7fa;
-  color: #999;
-}
-
-.order-status-list {
-  .status-item {
-    display: flex;
-    justify-content: space-between;
-    padding: 12px 0;
-    border-bottom: 1px solid #eee;
-
-    &:last-child {
-      border-bottom: none;
-    }
-
-    .label {
-      color: #666;
-    }
-
-    .value {
-      font-weight: bold;
-      color: #409EFF;
-    }
-  }
 }
 </style>

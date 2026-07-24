@@ -43,6 +43,7 @@ import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { showToast, showSuccessToast } from 'vant'
 import { getOrderDetail } from '@/api/order'
+import { createPayment } from '@/api/pay'
 
 const route = useRoute()
 const router = useRouter()
@@ -59,14 +60,12 @@ const handleBack = () => {
 const handlePay = async () => {
   loading.value = true
   try {
-    // 模拟支付成功
-    await new Promise(resolve => setTimeout(resolve, 1500))
+    await createPayment({ orderNo: orderNo.value, payType: payType.value })
     showSuccessToast('支付成功')
-    setTimeout(() => {
-      router.replace('/user/orders')
-    }, 1500)
-  } catch (error) {
-    showToast('支付失败')
+    router.replace(`/pay/result?success=true&orderNo=${orderNo.value}&amount=${amount.value}`)
+  } catch (e: any) {
+    showToast({ message: e.message || '支付失败', type: 'fail' })
+    router.replace(`/pay/result?success=false&orderNo=${orderNo.value}`)
   } finally {
     loading.value = false
   }

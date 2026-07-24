@@ -93,6 +93,30 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '售后详情' }
   },
   {
+    path: '/user/after-sale-list',
+    name: 'AfterSaleList',
+    component: () => import('@/views/user/after-sale-list.vue'),
+    meta: { title: '我的售后' }
+  },
+  {
+    path: '/user/after-sale-apply',
+    name: 'AfterSaleApply',
+    component: () => import('@/views/user/after-sale-apply.vue'),
+    meta: { title: '申请售后' }
+  },
+  {
+    path: '/user/points',
+    name: 'UserPoints',
+    component: () => import('@/views/user/points.vue'),
+    meta: { title: '我的积分' }
+  },
+  {
+    path: '/user/coupon-claim',
+    name: 'CouponClaim',
+    component: () => import('@/views/user/coupon-claim.vue'),
+    meta: { title: '领券中心' }
+  },
+  {
     path: '/login',
     name: 'Login',
     component: () => import('@/views/auth/login.vue'),
@@ -103,6 +127,18 @@ const routes: RouteRecordRaw[] = [
     name: 'Register',
     component: () => import('@/views/auth/register.vue'),
     meta: { title: '注册' }
+  },
+  {
+    path: '/article',
+    name: 'ArticleList',
+    component: () => import('@/views/article/list.vue'),
+    meta: { title: '帮助中心' }
+  },
+  {
+    path: '/article/:id',
+    name: 'ArticleDetail',
+    component: () => import('@/views/article/detail.vue'),
+    meta: { title: '文章详情' }
   }
 ]
 
@@ -113,7 +149,19 @@ const router = createRouter({
 
 router.beforeEach((to, _from, next) => {
   document.title = `${to.meta.title || ''} - 商城`
-  next()
+  const token = localStorage.getItem('token')
+  const publicPaths = ['/', '/login', '/register', '/category', '/search', '/article', '/home']
+  const isPublic = publicPaths.some(p => to.path === p)
+    || to.path.startsWith('/product/')
+    || to.path.startsWith('/article/')
+    || to.path === '/login'
+    || to.path === '/register'
+
+  if (!isPublic && !token) {
+    next('/login')
+  } else {
+    next()
+  }
 })
 
 export default router

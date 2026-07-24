@@ -10,15 +10,17 @@ import com.mall.model.entity.Coupon;
 import com.mall.model.entity.UserCoupon;
 import com.mall.service.CouponService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> implements CouponService {
@@ -135,5 +137,90 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
             case 3 -> coupon.getDiscountValue().min(orderAmount);
             default -> BigDecimal.ZERO;
         };
+    }
+
+    @Override
+    public List<Map<String, Object>> matchCoupons(Long userId, BigDecimal orderAmount, List<Long> skuIds) {
+        LocalDateTime now = LocalDateTime.now();
+
+        // 查找用户所有未使用且未过期的优惠券
+        List<UserCoupon> userCoupons = userCouponMapper.selectList(
+            new LambdaQueryWrapper<UserCoupon>()
+                .eq(UserCoupon::getUserId, userId)
+                .eq(UserCoupon::getStatus, 0)
+                .ge(UserCoupon::getExpireTime, now)
+        );
+
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (UserCoupon uc : userCoupons) {
+            Coupon coupon = this.getById(uc.getCouponId());
+            if (coupon == null || coupon.getStatus() != 1) {
+                continue;
+            }
+
+            // 检查最低消费金额
+            if (orderAmount.compareTo(coupon.getMinAmount()) < 0) {
+                continue;
+            }
+
+            // 检查优惠券适用范围（scope: 0=全场, 1=指定分类, 2=指定商品）
+            if (coupon.getScope() != null && coupon.getScope() != 0) {
+                if (skuIds == null || skuIds.isEmpty()) {
+                    continue;
+                }
+                // TODO: 验证skuIds是否在适用范围内，此处简化为全场可用
+            }
+
+            // 计算优惠金额
+            BigDecimal discount = BigDecimal.ZERO;
+            switch (coupon.getType()) {
+                case 1: // 满减
+                    discount = coupon.getDiscountValue().min(orderAmount);
+                    break;
+                case 2: // 折扣
+                    discount = orderAmount.multiply(
+                        BigDecimal.valueOf(100).subtract(coupon.getDiscountValue())
+                    ).divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
+                    break;
+                case 3: // 立减
+                    discount = coupon.getDiscountValue().min(orderAmount);
+                    break;
+            }
+
+            Map<String, Object> couponInfo = new LinkedHashMap<>();
+            couponInfo.put("userCouponId", uc.getId());
+            couponInfo.put("couponId", coupon.getId());
+            couponInfo.put("couponName", coupon.getName());
+            couponInfo.put("type", coupon.getType());
+            couponInfo.put("discountValue", coupon.getDiscountValue());
+            couponInfo.put("minAmount", coupon.getMinAmount());
+            couponInfo.put("discount", discount);
+            couponInfo.put("expireTime", uc.getExpireTime());
+            result.add(couponInfo);
+        }
+
+        // 按优惠金额降序排列
+        result.sort((a, b) -> ((BigDecimal) b.get("discount")).compareTo((BigDecimal) a.get("discount")));
+        return result;
+    }
+
+    @Override
+    @Transactional
+    public void scanExpiredCoupons() {
+        LocalDateTime now = LocalDateTime.now();
+        List<UserCoupon> expiredCoupons = userCouponMapper.selectList(
+            new LambdaQueryWrapper<UserCoupon>()
+                .eq(UserCoupon::getStatus, 0)
+                .lt(UserCoupon::getExpireTime, now)
+        );
+
+        for (UserCoupon uc : expiredCoupons) {
+            uc.setStatus(2); // 标记为已过期
+            userCouponMapper.updateById(uc);
+        }
+
+        if (!expiredCoupons.isEmpty()) {
+            log.info("扫描过期优惠券，共处理{}条", expiredCoupons.size());
+        }
     }
 }

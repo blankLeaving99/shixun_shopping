@@ -25,6 +25,7 @@ public class HomeController {
     private final CategoryService categoryService;
     private final ProductService productService;
     private final SpuService spuService;
+    private final NoticeService noticeService;
 
     @Operation(summary = "获取首页数据")
     @GetMapping("/data")
@@ -65,6 +66,13 @@ public class HomeController {
                   .orderByDesc(Spu::getTotalSales)
                   .last("LIMIT 10");
         data.put("hotProducts", spuService.list(hotWrapper));
+
+        // 公告
+        LambdaQueryWrapper<Notice> noticeWrapper = new LambdaQueryWrapper<>();
+        noticeWrapper.eq(Notice::getStatus, 1)
+                     .orderByDesc(Notice::getCreateTime)
+                     .last("LIMIT 3");
+        data.put("notices", noticeService.list(noticeWrapper));
 
         return Result.success(data);
     }

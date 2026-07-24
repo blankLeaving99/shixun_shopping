@@ -2,7 +2,12 @@ package com.mall.controller.admin;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.mall.common.result.Result;
+import com.mall.dao.mapper.SkuMapper;
+import com.mall.dao.mapper.SpuMapper;
+import com.mall.dao.mapper.UserMapper;
 import com.mall.model.entity.Order;
+import com.mall.model.entity.Sku;
+import com.mall.model.entity.Spu;
 import com.mall.model.entity.User;
 import com.mall.service.OrderService;
 import com.mall.service.UserService;
@@ -20,6 +25,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Tag(name = "仪表盘")
 @RestController
@@ -29,6 +35,9 @@ public class AdminDashboardController {
 
     private final OrderService orderService;
     private final UserService userService;
+    private final SpuMapper spuMapper;
+    private final SkuMapper skuMapper;
+    private final UserMapper userMapper;
 
     @Operation(summary = "获取概览数据")
     @GetMapping("/overview")
@@ -90,5 +99,66 @@ public class AdminDashboardController {
         data.put("labels", labels);
         data.put("values", values);
         return Result.success(data);
+    }
+
+    @Operation(summary = "商品排行")
+    @GetMapping("/product-rank")
+    public Result<List<Map<String, Object>>> productRank() {
+        List<Spu> spuList = spuMapper.selectList(
+            new LambdaQueryWrapper<Spu>()
+                .eq(Spu::getStatus, 2)
+                .orderByDesc(Spu::getTotalSales)
+                .last("LIMIT 10")
+        );
+        List<Map<String, Object>> result = spuList.stream().map(spu -> {
+            Map<String, Object> map = new HashMap<>();
+            map.put("spuId", spu.getId());
+            map.put("spuName", spu.getSpuName());
+            map.put("totalSales", spu.getTotalSales());
+            return map;
+        }).collect(Collectors.toList());
+        return Result.success(result);
+    }
+
+    @Operation(summary = "用户统计")
+    @GetMapping("/user-stats")
+    public Result<List<Map<String, Object>>> userStats() {
+        LocalDate startDate = LocalDate.now().minusDays(6);
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            LocalDate date = startDate.plusDays(i);
+            LocalDateTime start = date.atStartOfDay();
+            LocalDateTime end = date.plusDays(1).atStartOfDay();
+            Long count = userMapper.selectCount(
+                new LambdaQueryWrapper<User>()
+                    .between(User::getCreateTime, start, end)
+            );
+            Map<String, Object> map = new HashMap<>();
+            map.put("date", date.toString());
+            map.put("count", count);
+            result.add(map);
+        }
+        return Result.success(result);
+    }
+
+    @Operation(summary = "库存预警")
+    @GetMapping("/stock-warning")
+    public Result<List<Map<String, Object>>> stockWarning() {
+        List<Sku> lowStockSkus = skuMapper.selectList(
+            new LambdaQueryWrapper<Sku>()
+                .eq(Sku::getStatus, 1)
+                .lt(Sku::getStock, 10)
+                .orderByAsc(Sku::getStock)
+                .last("LIMIT 20")
+        );
+        List<Map<String, Object>> result = lowStockSkus.stream().map(sku -> {
+            Map<String, Object> map = new HashMap<>();
+            map.put("skuId", sku.getId());
+            map.put("skuName", sku.getSkuName());
+            map.put("stock", sku.getStock());
+            map.put("spuId", sku.getSpuId());
+            return map;
+        }).collect(Collectors.toList());
+        return Result.success(result);
     }
 }

@@ -29,3 +29,18 @@ export const resetUserPassword = (id: number, password: string) => {
 export const updateUserStatus = (id: number, status: number) => {
   return request.put(`/admin/user/${id}/status`, {}, { params: { status } })
 }
+
+// 获取用户订单列表
+export const getUserOrders = (userId: number, params?: any) => {
+  return request.get(`/admin/user/${userId}/orders`, { params })
+}
+
+// 获取用户地址列表
+export const getUserAddresses = (userId: number) => {
+  return request.get(`/admin/user/${userId}/addresses`)
+}
+
+// 获取用户优惠券列表
+export const getUserCoupons = (userId: number) => {
+  return request.get(`/admin/user/${userId}/coupons`)
+}

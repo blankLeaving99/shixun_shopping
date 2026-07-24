@@ -10,7 +10,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 @Tag(name = "优惠券接口")
 @RestController
@@ -41,5 +43,15 @@ public class CouponController {
                                                  @RequestParam(required = false) Integer status) {
         Long userId = (Long) authentication.getPrincipal();
         return Result.success(couponService.getUserCoupons(userId, status));
+    }
+
+    @Operation(summary = "匹配可用优惠券")
+    @GetMapping("/match")
+    public Result<List<Map<String, Object>>> matchCoupons(
+            Authentication authentication,
+            @RequestParam BigDecimal orderAmount,
+            @RequestParam List<Long> skuIds) {
+        Long userId = (Long) authentication.getPrincipal();
+        return Result.success(couponService.matchCoupons(userId, orderAmount, skuIds));
     }
 }

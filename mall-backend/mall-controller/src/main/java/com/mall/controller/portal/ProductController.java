@@ -5,17 +5,21 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
 import com.mall.common.result.Result;
 import com.mall.model.entity.Category;
+import com.mall.model.entity.Review;
 import com.mall.model.entity.Spu;
 import com.mall.model.vo.ProductDetailVO;
 import com.mall.service.CategoryService;
 import com.mall.service.ProductService;
+import com.mall.service.ReviewService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Tag(name = "商品接口")
@@ -26,6 +30,7 @@ public class ProductController {
 
     private final ProductService productService;
     private final CategoryService categoryService;
+    private final ReviewService reviewService;
 
     @Operation(summary = "获取商品列表")
     @GetMapping("/list")
@@ -111,5 +116,44 @@ public class ProductController {
                .last("LIMIT 10");
         List<Spu> hotProducts = productService.list(wrapper);
         return Result.success(hotProducts);
+    }
+
+    @Operation(summary = "搜索建议")
+    @GetMapping("/search/suggest")
+    public Result<List<String>> searchSuggestAlias(@RequestParam(value = "keyword") String keyword) {
+        LambdaQueryWrapper<Spu> wrapper = new LambdaQueryWrapper<>();
+        wrapper.like(Spu::getSpuName, keyword)
+               .select(Spu::getSpuName)
+               .last("LIMIT 10");
+        List<String> suggestions = productService.list(wrapper).stream()
+                .map(Spu::getSpuName)
+                .collect(Collectors.toList());
+        return Result.success(suggestions);
+    }
+
+    @Operation(summary = "热门搜索")
+    @GetMapping("/search/hot")
+    public Result<List<Spu>> getHotProductsAlias() {
+        LambdaQueryWrapper<Spu> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Spu::getStatus, 2)
+               .orderByDesc(Spu::getTotalSales)
+               .last("LIMIT 10");
+        List<Spu> hotProducts = productService.list(wrapper);
+        return Result.success(hotProducts);
+    }
+
+    @Operation(summary = "商品评价")
+    @GetMapping("/{id}/reviews")
+    public Result<Map<String, Object>> productReviews(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam(required = false) Integer rating) {
+        Page<Review> reviewPage = reviewService.getProductReviews(id, rating, page, pageSize);
+        Map<String, Object> result = new HashMap<>();
+        result.put("list", reviewPage.getRecords());
+        result.put("total", reviewPage.getTotal());
+        result.put("stats", reviewService.getReviewStats(id));
+        return Result.success(result);
     }
 }

@@ -33,4 +33,11 @@ public class AdminGroupBuyController {
         Page<GroupBuy> result = groupBuyService.page(pageParam, wrapper);
         return Result.success(PageResult.of(result.getRecords(), result.getTotal(), page, pageSize));
     }
+
+    @Operation(summary = "创建拼团活动")
+    @PostMapping
+    public Result<Void> create(@RequestBody GroupBuy groupBuy) {
+        groupBuyService.save(groupBuy);
+        return Result.success();
+    }
 }

@@ -21,22 +21,22 @@
     <div class="order-entry">
       <div class="entry-header">
         <span>我的订单</span>
-        <span class="more" @click="$router.push('/order/list')">全部订单 ></span>
+        <span class="more" @click="$router.push('/user/orders')">全部订单 ></span>
       </div>
       <div class="entry-grid">
-        <div class="entry-item" @click="$router.push('/order/list?status=0')">
+        <div class="entry-item" @click="$router.push('/user/orders?status=0')">
           <van-icon name="wallet-o" />
           <span>待付款</span>
         </div>
-        <div class="entry-item" @click="$router.push('/order/list?status=1')">
+        <div class="entry-item" @click="$router.push('/user/orders?status=1')">
           <van-icon name="logistics" />
           <span>待发货</span>
         </div>
-        <div class="entry-item" @click="$router.push('/order/list?status=2')">
+        <div class="entry-item" @click="$router.push('/user/orders?status=2')">
           <van-icon name="comment-o" />
           <span>待收货</span>
         </div>
-        <div class="entry-item" @click="$router.push('/order/list?status=3')">
+        <div class="entry-item" @click="$router.push('/user/orders?status=3')">
           <van-icon name="records" />
           <span>已完成</span>
         </div>
@@ -47,11 +47,15 @@
     <van-cell-group inset class="menu-group">
       <van-cell title="收货地址" is-link icon="location-o" @click="$router.push('/user/address')" />
       <van-cell title="我的优惠券" is-link icon="coupon-o" @click="$router.push('/user/coupons')" />
+      <van-cell title="领券中心" is-link icon="coupon-o" @click="$router.push('/user/coupon-claim')" />
+      <van-cell title="我的积分" is-link icon="point-gift-o" @click="$router.push('/user/points')" />
+      <van-cell title="我的售后" is-link icon="shield-o" @click="$router.push('/user/after-sale-list')" />
       <van-cell title="我的收藏" is-link icon="like-o" />
       <van-cell title="我的足迹" is-link icon="eye-o" />
     </van-cell-group>
 
     <van-cell-group inset class="menu-group">
+      <van-cell title="帮助中心" is-link icon="question-o" @click="$router.push('/article')" />
       <van-cell title="客服中心" is-link icon="service-o" />
       <van-cell title="意见反馈" is-link icon="comment-o" />
       <van-cell title="关于我们" is-link icon="info-o" />

@@ -14,6 +14,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @Tag(name = "购物车接口")
 @RestController
@@ -72,5 +73,14 @@ public class CartController {
         Long userId = (Long) authentication.getPrincipal();
         Integer count = cartService.getCartCount(userId);
         return Result.success(count);
+    }
+
+    @Operation(summary = "全选/取消全选")
+    @PutMapping("/select-all")
+    public Result<Void> selectAll(Authentication authentication, @RequestBody Map<String, Boolean> params) {
+        Long userId = (Long) authentication.getPrincipal();
+        Boolean selected = params.getOrDefault("selected", true);
+        cartService.selectAll(userId, selected);
+        return Result.success();
     }
 }

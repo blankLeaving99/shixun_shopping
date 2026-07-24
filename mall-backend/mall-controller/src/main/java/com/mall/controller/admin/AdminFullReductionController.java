@@ -33,4 +33,11 @@ public class AdminFullReductionController {
         Page<FullReduction> result = fullReductionService.page(pageParam, wrapper);
         return Result.success(PageResult.of(result.getRecords(), result.getTotal(), page, pageSize));
     }
+
+    @Operation(summary = "创建满减活动")
+    @PostMapping
+    public Result<Void> create(@RequestBody FullReduction fullReduction) {
+        fullReductionService.save(fullReduction);
+        return Result.success();
+    }
 }

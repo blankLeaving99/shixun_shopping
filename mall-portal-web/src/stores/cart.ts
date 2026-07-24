@@ -17,7 +17,7 @@ export const useCartStore = defineStore('cart', () => {
 
   const fetchCount = async () => {
     try {
-      const res: any = await getCartCount()
+      const res: any = await getCartCountApi()
       count.value = res.data || 0
     } catch (error) {
       console.error(error)

@@ -2,6 +2,7 @@ package com.mall.controller.portal;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.mall.common.annotation.OperLog;
 import com.mall.common.result.PageResult;
 import com.mall.common.result.Result;
 import com.mall.model.entity.Review;
@@ -24,21 +25,19 @@ public class ReviewController {
 
     @Operation(summary = "发表评价")
     @PostMapping("/add")
-    public Result<Void> addReview(@RequestBody Map<String, Object> params, Authentication authentication) {
+    @OperLog(module = "评价", operation = "发表评价")
+    public Result<Void> addReview(Authentication authentication, @RequestBody Map<String, Object> params) {
         Long userId = (Long) authentication.getPrincipal();
-
         Review review = new Review();
-        review.setUserId(userId);
         review.setSpuId(Long.valueOf(params.get("spuId").toString()));
         review.setSkuId(Long.valueOf(params.get("skuId").toString()));
         review.setOrderId(Long.valueOf(params.get("orderId").toString()));
         review.setOrderNo((String) params.get("orderNo"));
         review.setRating(Integer.valueOf(params.get("rating").toString()));
         review.setContent((String) params.get("content"));
-        review.setStatus(1);
-        review.setAuditStatus(0);
-
-        reviewService.save(review);
+        review.setImages((String) params.get("images"));
+        review.setIsAnonymous(params.get("isAnonymous") != null ? Integer.valueOf(params.get("isAnonymous").toString()) : 0);
+        reviewService.addReview(userId, review);
         return Result.success();
     }
 
@@ -74,5 +73,16 @@ public class ReviewController {
         result.setList(pageResult.getRecords());
         result.setTotal(pageResult.getTotal());
         return Result.success(result);
+    }
+
+    @Operation(summary = "追评")
+    @PostMapping("/append/{id}")
+    public Result<Void> appendReview(@PathVariable Long id,
+                                     @RequestBody Map<String, String> params,
+                                     Authentication authentication) {
+        Long userId = (Long) authentication.getPrincipal();
+        String content = params.get("content");
+        reviewService.appendReview(userId, id, content);
+        return Result.success();
     }
 }

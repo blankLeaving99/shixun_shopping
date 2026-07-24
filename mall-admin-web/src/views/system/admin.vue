@@ -22,9 +22,10 @@
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column label="操作" width="150" fixed="right">
+        <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="warning" link @click="handleAssignRoles(row)">分配角色</el-button>
             <el-popconfirm title="确定删除吗？" @confirm="handleDelete(row)">
               <template #reference>
                 <el-button type="danger" link>删除</el-button>
@@ -59,13 +60,36 @@
         <el-button type="primary" @click="handleSubmit">确定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 分配角色弹窗 -->
+    <el-dialog v-model="roleDialogVisible" :title="`分配角色 - ${currentAdmin?.username || ''}`" width="500px">
+      <el-checkbox-group v-model="selectedRoleIds">
+        <div v-for="role in allRoles" :key="role.id" style="margin-bottom: 10px;">
+          <el-checkbox :value="role.id" :label="role.name">
+            <span>{{ role.name }}</span>
+            <el-tag size="small" style="margin-left: 8px;">{{ role.code }}</el-tag>
+            <span v-if="role.remark" style="margin-left: 8px; color: #999; font-size: 12px;">{{ role.remark }}</span>
+          </el-checkbox>
+        </div>
+      </el-checkbox-group>
+      <div v-if="allRoles.length === 0" style="text-align: center; color: #999; padding: 20px;">
+        暂无可用角色
+      </div>
+      <template #footer>
+        <el-button @click="roleDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleSaveRoles">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { getAdminList, addAdmin, updateAdmin, deleteAdmin } from '@/api/system'
+import {
+  getAdminList, addAdmin, updateAdmin, deleteAdmin,
+  getAdminRoles, assignAdminRoles, getAllRoles
+} from '@/api/system'
 
 const loading = ref(false)
 const tableData = ref<any[]>([])
@@ -88,6 +112,12 @@ const rules = {
 }
 
 const dialogTitle = computed(() => form.id ? '编辑管理员' : '新增管理员')
+
+// 角色分配相关
+const roleDialogVisible = ref(false)
+const currentAdmin = ref<any>(null)
+const allRoles = ref<any[]>([])
+const selectedRoleIds = ref<number[]>([])
 
 const fetchList = async () => {
   loading.value = true
@@ -125,6 +155,40 @@ const handleSubmit = async () => {
   ElMessage.success('操作成功')
   dialogVisible.value = false
   fetchList()
+}
+
+const handleAssignRoles = async (row: any) => {
+  currentAdmin.value = row
+  selectedRoleIds.value = []
+  roleDialogVisible.value = true
+
+  // Load all roles
+  try {
+    const rolesRes: any = await getAllRoles()
+    allRoles.value = rolesRes.data || []
+  } catch (error) {
+    console.error(error)
+    allRoles.value = []
+  }
+
+  // Load current admin's roles
+  try {
+    const rolesRes: any = await getAdminRoles(row.id)
+    selectedRoleIds.value = rolesRes.data || []
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+const handleSaveRoles = async () => {
+  if (!currentAdmin.value) return
+  try {
+    await assignAdminRoles(currentAdmin.value.id, selectedRoleIds.value)
+    ElMessage.success('角色分配成功')
+    roleDialogVisible.value = false
+  } catch (error) {
+    ElMessage.error('角色分配失败')
+  }
 }
 
 onMounted(() => {

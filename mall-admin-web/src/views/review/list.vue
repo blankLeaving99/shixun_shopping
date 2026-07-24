@@ -26,7 +26,7 @@
         <el-table-column prop="content" label="评价内容" min-width="200" show-overflow-tooltip />
         <el-table-column label="审核状态" width="100">
           <template #default="{ row }">
-            <el-tag :type="['warning', 'success', 'danger'][row.auditStatus]">
+            <el-tag :type="(['warning', 'success', 'danger'] as const)[row.auditStatus]">
               {{ ['待审核', '已通过', '已拒绝'][row.auditStatus] }}
             </el-tag>
           </template>
@@ -55,7 +55,7 @@
 
     <!-- 拒绝原因弹窗 -->
     <el-dialog v-model="rejectDialogVisible" title="拒绝原因" width="400px">
-      <el-input v-model="rejectReason" type="textarea" rows="3" placeholder="请输入拒绝原因" />
+      <el-input v-model="rejectReason" type="textarea" :rows="3" placeholder="请输入拒绝原因" />
       <template #footer>
         <el-button @click="rejectDialogVisible = false">取消</el-button>
         <el-button type="primary" @click="confirmReject">确定</el-button>
@@ -64,7 +64,7 @@
 
     <!-- 回复弹窗 -->
     <el-dialog v-model="replyDialogVisible" title="回复评价" width="400px">
-      <el-input v-model="replyContent" type="textarea" rows="3" placeholder="请输入回复内容" />
+      <el-input v-model="replyContent" type="textarea" :rows="3" placeholder="请输入回复内容" />
       <template #footer>
         <el-button @click="replyDialogVisible = false">取消</el-button>
         <el-button type="primary" @click="confirmReply">确定</el-button>

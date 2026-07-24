@@ -117,15 +117,66 @@
         </div>
       </div>
 
+      <!-- 秒杀专区 -->
+      <div class="section" v-if="seckillProducts.length">
+        <div class="section-header">
+          <span class="title seckill-title">
+            <van-icon name="fire-o" color="#f44336" /> 秒杀专区
+          </span>
+          <span class="countdown-box">
+            <van-icon name="clock-o" size="14" />
+            <span class="countdown">{{ countdownText }}</span>
+          </span>
+        </div>
+        <div class="seckill-scroll">
+          <div
+            class="seckill-card"
+            v-for="item in seckillProducts"
+            :key="item.id"
+            @click="$router.push(`/product/${item.productId}`)"
+          >
+            <van-image :src="getMainImage(item)" fit="cover" class="seckill-img" />
+            <div class="seckill-info">
+              <div class="seckill-name">{{ item.productName }}</div>
+              <div class="seckill-prices">
+                <span class="seckill-price">¥{{ item.seckillPrice }}</span>
+                <span class="original-price">¥{{ item.originalPrice }}</span>
+              </div>
+              <div class="stock-info">
+                <span class="stock-text">已抢 {{ item.seckillCount || 0 }}/{{ item.stockCount }}</span>
+                <van-progress
+                  :percentage="Math.min(100, ((item.seckillCount || 0) / (item.stockCount || 1)) * 100)"
+                  :show-pivot="false"
+                  color="#f44336"
+                  track-color="#ffe0e0"
+                  stroke-width="8"
+                  class="stock-bar"
+                />
+              </div>
+              <van-button type="danger" size="small" round class="seckill-btn" @click.stop="handleSeckill(item)">
+                {{ (item.seckillCount || 0) >= item.stockCount ? '已抢光' : '立即抢购' }}
+              </van-button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 空状态 -->
       <van-empty v-if="!banners.length && !categories.length && !newProducts.length && !hotProducts.length && !recommendProducts.length" description="暂无数据" />
+
+      <!-- 帮助中心 -->
+      <div class="help-link" @click="$router.push('/article')">
+        <van-icon name="question-o" /> 帮助中心
+      </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
+import { showToast } from 'vant'
 import request from '@/utils/request'
+import { getSeckillList, seckillBuy } from '@/api/seckill'
 import { useCartStore } from '@/stores/cart'
 import { useUserStore } from '@/stores/user'
 
@@ -137,8 +188,54 @@ const categories = ref<any[]>([])
 const recommendProducts = ref<any[]>([])
 const newProducts = ref<any[]>([])
 const hotProducts = ref<any[]>([])
+const seckillProducts = ref<any[]>([])
 const loading = ref(true)
 const error = ref(false)
+
+const countdownText = ref('00:00:00')
+let countdownTimer: ReturnType<typeof setInterval> | null = null
+
+const updateCountdown = () => {
+  const now = new Date()
+  const end = new Date()
+  end.setHours(23, 59, 59, 999)
+  const diff = end.getTime() - now.getTime()
+  if (diff <= 0) {
+    countdownText.value = '00:00:00'
+    return
+  }
+  const h = String(Math.floor(diff / 3600000)).padStart(2, '0')
+  const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0')
+  const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0')
+  countdownText.value = `${h}:${m}:${s}`
+}
+
+const fetchSeckillList = async () => {
+  try {
+    const res: any = await getSeckillList()
+    seckillProducts.value = res.data || []
+  } catch {
+    // 静默失败
+  }
+}
+
+const handleSeckill = async (item: any) => {
+  if ((item.seckillCount || 0) >= item.stockCount) {
+    showToast('已抢光')
+    return
+  }
+  if (!userStore.isLoggedIn) {
+    showToast('请先登录')
+    return
+  }
+  try {
+    await seckillBuy(item.id)
+    showToast('抢购成功')
+    fetchSeckillList()
+  } catch {
+    // 错误已在 request 拦截器处理
+  }
+}
 
 const getMainImage = (item: any) => {
   if (!item.mainImages) return ''
@@ -173,8 +270,17 @@ const fetchHomeData = async () => {
 
 onMounted(() => {
   fetchHomeData()
+  fetchSeckillList()
+  updateCountdown()
+  countdownTimer = setInterval(updateCountdown, 1000)
   if (userStore.isLoggedIn) {
     cartStore.fetchCount()
+  }
+})
+
+onUnmounted(() => {
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
   }
 })
 </script>
@@ -368,5 +474,126 @@ onMounted(() => {
 @keyframes shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
+}
+
+.seckill-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #f44336;
+}
+
+.countdown-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #999;
+
+  .countdown {
+    font-weight: bold;
+    color: #f44336;
+  }
+}
+
+.seckill-scroll {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  .seckill-card {
+    min-width: 260px;
+    background: #fafafa;
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex;
+
+    .seckill-img {
+      width: 100px;
+      height: 120px;
+      flex-shrink: 0;
+    }
+
+    .seckill-info {
+      flex: 1;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+
+      .seckill-name {
+        font-size: 13px;
+        color: #333;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .seckill-prices {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        margin-top: 4px;
+
+        .seckill-price {
+          font-size: 16px;
+          color: #f44336;
+          font-weight: bold;
+        }
+
+        .original-price {
+          font-size: 12px;
+          color: #999;
+          text-decoration: line-through;
+        }
+      }
+
+      .stock-info {
+        margin-top: 6px;
+
+        .stock-text {
+          font-size: 11px;
+          color: #999;
+          margin-bottom: 4px;
+          display: block;
+        }
+
+        .stock-bar {
+          margin-top: 2px;
+        }
+      }
+
+      .seckill-btn {
+        margin-top: 6px;
+        height: 24px;
+        font-size: 12px;
+      }
+    }
+  }
+}
+
+.help-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  margin: 12px 16px;
+  background: #fff;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #666;
+  cursor: pointer;
+
+  &:active {
+    background: #f5f5f5;
+  }
 }
 </style>

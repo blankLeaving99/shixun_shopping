@@ -21,7 +21,7 @@
           <div class="name">{{ item.coupon?.name }}</div>
           <div class="time">有效期至 {{ item.expireTime }}</div>
           <van-button v-if="item.status === 0" size="small" type="primary" @click="handleUse(item)">去使用</van-button>
-          <van-tag v-else :type="item.status === 1 ? 'success' : 'info'">
+          <van-tag v-else :type="(item.status === 1 ? 'success' : 'info') as any">
             {{ item.status === 1 ? '已使用' : '已过期' }}
           </van-tag>
         </div>

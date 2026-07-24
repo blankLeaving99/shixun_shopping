@@ -44,7 +44,7 @@
           <el-tree-select
             v-model="form.parentId"
             :data="tableData"
-            :props="{ label: 'name', value: 'id', children: 'children' }"
+            :props="{ label: 'name', value: 'id', children: 'children' } as any"
             placeholder="不选则为顶级"
             clearable
             check-strictly

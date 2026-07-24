@@ -1,0 +1,1 @@
+import{r}from"./index-prxDc_Ij.js";const c=t=>r.get("/product/list",{params:t}),u=t=>r.get(`/product/${t}`),a=()=>r.get("/category/tree"),g=t=>r.get("/product/search",{params:t}),n=()=>r.get("/product/hot");function d(t,e=1,o=10){return r.get(`/product/${t}/reviews`,{params:{page:e,pageSize:o}})}export{c as a,n as b,u as c,d,a as g,g as s};

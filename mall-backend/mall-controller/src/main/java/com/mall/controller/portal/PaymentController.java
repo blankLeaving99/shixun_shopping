@@ -7,6 +7,7 @@ import com.mall.service.OrderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -23,19 +24,24 @@ public class PaymentController {
 
     @Operation(summary = "创建支付（模拟支付）")
     @PostMapping("/create")
-    public Result<Map<String, Object>> createPayment(@RequestBody Map<String, Object> params) {
+    public Result<Map<String, Object>> createPayment(Authentication auth, @RequestBody Map<String, Object> params) {
+        Long userId = (Long) auth.getPrincipal();
         String orderNo = (String) params.get("orderNo");
         Integer payType = (Integer) params.get("payType");
 
         // 模拟支付 - 更新订单状态为已付款
         Order order = orderService.getOne(
-            new LambdaQueryWrapper<Order>().eq(Order::getOrderNo, orderNo)
+            new LambdaQueryWrapper<Order>()
+                .eq(Order::getOrderNo, orderNo)
+                .eq(Order::getUserId, userId)
         );
         if (order != null && order.getStatus() == 0) {
             order.setStatus(1); // 待发货
             order.setPayType(payType);
             order.setPayTime(LocalDateTime.now());
             orderService.updateById(order);
+        } else {
+            return Result.error(3001, "订单不存在或状态异常");
         }
 
         Map<String, Object> data = new HashMap<>();
@@ -49,13 +55,38 @@ public class PaymentController {
 
     @Operation(summary = "查询支付状态")
     @GetMapping("/status/{orderNo}")
-    public Result<Map<String, Object>> getPayStatus(@PathVariable String orderNo) {
+    public Result<Map<String, Object>> getPayStatus(Authentication auth, @PathVariable String orderNo) {
+        Long userId = (Long) auth.getPrincipal();
         Order order = orderService.getOne(
-            new LambdaQueryWrapper<Order>().eq(Order::getOrderNo, orderNo)
+            new LambdaQueryWrapper<Order>()
+                .eq(Order::getOrderNo, orderNo)
+                .eq(Order::getUserId, userId)
         );
         Map<String, Object> data = new HashMap<>();
         data.put("orderNo", orderNo);
         data.put("payStatus", order != null ? order.getStatus() : 0);
         return Result.success(data);
+    }
+
+    @Operation(summary = "模拟支付（开发用）")
+    @PostMapping("/mock")
+    public Result<Void> mockPay(Authentication auth, @RequestParam String orderNo) {
+        Long userId = (Long) auth.getPrincipal();
+        Order order = orderService.getOne(
+            new LambdaQueryWrapper<Order>()
+                .eq(Order::getOrderNo, orderNo)
+                .eq(Order::getUserId, userId)
+        );
+        if (order == null) {
+            return Result.error(3001, "订单不存在");
+        }
+        if (order.getStatus() != 0) {
+            return Result.error(3002, "订单状态异常");
+        }
+        order.setStatus(1);
+        order.setPayTime(LocalDateTime.now());
+        order.setPayType(1);
+        orderService.updateById(order);
+        return Result.success();
     }
 }

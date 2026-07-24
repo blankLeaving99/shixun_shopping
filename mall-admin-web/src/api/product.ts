@@ -40,6 +40,16 @@ export const addCategory = (data: any) => {
   return request.post('/admin/category', data)
 }
 
+// 编辑分类
+export const updateCategory = (id: number, data: any) => {
+  return request.put(`/admin/category/${id}`, data)
+}
+
+// 删除分类
+export const deleteCategory = (id: number) => {
+  return request.delete(`/admin/category/${id}`)
+}
+
 // 获取品牌列表
 export const getBrandList = (params: any) => {
   return request.get('/admin/brand/page', { params })

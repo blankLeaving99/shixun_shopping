@@ -20,6 +20,12 @@
       <div class="sub-title">{{ product.subTitle }}</div>
     </div>
 
+    <!-- 配送与服务 -->
+    <div class="delivery-section">
+      <van-cell title="配送" value="全国包邮" is-link />
+      <van-cell title="服务" value="7天无理由退换 · 正品保障 · 运费险" />
+    </div>
+
     <!-- 规格选择 -->
     <div class="spec-section" v-if="product.specKeys?.length">
       <div class="spec-row" v-for="key in product.specKeys" :key="key">
@@ -38,10 +44,37 @@
       </div>
     </div>
 
+    <!-- 数量选择 -->
+    <div class="quantity-section">
+      <span class="label">数量</span>
+      <van-stepper v-model="quantity" :min="1" :max="99" />
+    </div>
+
+    <!-- 规格参数 -->
+    <div class="params-section" v-if="parsedParams && Object.keys(parsedParams).length">
+      <div class="section-title">规格参数</div>
+      <van-cell-group>
+        <van-cell v-for="(value, key) in parsedParams" :key="key" :title="key" :value="value" />
+      </van-cell-group>
+    </div>
+
     <!-- 商品详情 -->
     <div class="detail-section">
       <div class="section-title">商品详情</div>
       <div class="detail-content" v-html="product.detailHtml"></div>
+    </div>
+
+    <!-- 商品评价 -->
+    <div class="reviews-section" v-if="reviews.length">
+      <div class="section-title">商品评价 ({{ reviewTotal }})</div>
+      <div class="review-item" v-for="review in reviews" :key="review.id">
+        <div class="review-header">
+          <span class="reviewer">{{ review.isAnonymous ? '匿名用户' : review.nickname }}</span>
+          <van-rate v-model="review.rating" readonly size="14" color="#ffd21e" />
+        </div>
+        <div class="review-content">{{ review.content }}</div>
+        <div class="review-time">{{ review.createTime }}</div>
+      </div>
     </div>
 
     <!-- 底部操作栏 -->
@@ -57,7 +90,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { showToast } from 'vant'
-import { getProductDetail } from '@/api/product'
+import { getProductDetail, getProductReviews } from '@/api/product'
 import { useCartStore } from '@/stores/cart'
 import { useUserStore } from '@/stores/user'
 
@@ -69,6 +102,18 @@ const userStore = useUserStore()
 const product = ref<any>({})
 const currentSku = ref<any>(null)
 const selectedSpecs = ref<Record<string, string>>({})
+const quantity = ref(1)
+const reviews = ref<any[]>([])
+const reviewTotal = ref(0)
+
+const parsedParams = computed(() => {
+  if (!product.value?.params) return {}
+  try {
+    return typeof product.value.params === 'string'
+      ? JSON.parse(product.value.params)
+      : product.value.params
+  } catch { return {} }
+})
 
 const fetchProduct = async () => {
   try {
@@ -80,6 +125,12 @@ const fetchProduct = async () => {
   } catch (error) {
     console.error(error)
   }
+}
+
+const loadReviews = async () => {
+  const reviewRes: any = await getProductReviews(Number(route.params.id))
+  reviews.value = reviewRes.data?.list || []
+  reviewTotal.value = reviewRes.data?.total || 0
 }
 
 const getSpecValues = (key: string) => {
@@ -113,7 +164,7 @@ const handleAddCart = async () => {
     showToast('请选择规格')
     return
   }
-  await cartStore.addCart(currentSku.value.id, 1)
+  await cartStore.addCart(currentSku.value.id, quantity.value)
   showToast('已加入购物车')
 }
 
@@ -127,11 +178,12 @@ const handleBuyNow = async () => {
     showToast('请选择规格')
     return
   }
-  router.push(`/order/confirm?skuId=${currentSku.value.id}`)
+  router.push(`/order/confirm?skuId=${currentSku.value.id}&quantity=${quantity.value}`)
 }
 
 onMounted(() => {
   fetchProduct()
+  loadReviews()
   cartStore.fetchCount()
 })
 </script>
@@ -188,6 +240,24 @@ onMounted(() => {
   }
 }
 
+.delivery-section {
+  margin-top: 12px;
+  background: #fff;
+
+  .van-cell {
+    padding: 12px 16px;
+
+    &:first-child {
+      border-bottom: 1px solid #f5f5f5;
+    }
+
+    .van-cell__value {
+      font-size: 13px;
+      color: #666;
+    }
+  }
+}
+
 .spec-section {
   margin-top: 12px;
   padding: 16px;
@@ -228,6 +298,32 @@ onMounted(() => {
   }
 }
 
+.quantity-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 16px;
+  background: #fff;
+
+  .label {
+    color: #999;
+    font-size: 14px;
+  }
+}
+
+.params-section {
+  margin-top: 12px;
+  padding: 16px;
+  background: #fff;
+
+  .section-title {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 12px;
+  }
+}
+
 .detail-section {
   margin-top: 12px;
   padding: 16px;
@@ -245,6 +341,51 @@ onMounted(() => {
 
     img {
       max-width: 100%;
+    }
+  }
+}
+
+.reviews-section {
+  margin-top: 12px;
+  padding: 16px;
+  background: #fff;
+
+  .section-title {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 12px;
+  }
+
+  .review-item {
+    padding: 12px 0;
+    border-bottom: 1px solid #f5f5f5;
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    .review-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+
+      .reviewer {
+        font-size: 14px;
+        color: #333;
+      }
+    }
+
+    .review-content {
+      font-size: 14px;
+      color: #666;
+      line-height: 1.5;
+    }
+
+    .review-time {
+      font-size: 12px;
+      color: #999;
+      margin-top: 8px;
     }
   }
 }

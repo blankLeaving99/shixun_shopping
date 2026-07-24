@@ -6,6 +6,7 @@ import com.mall.model.entity.UserCoupon;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 public interface CouponService extends IService<Coupon> {
 
@@ -16,4 +17,8 @@ public interface CouponService extends IService<Coupon> {
     List<UserCoupon> getUserCoupons(Long userId, Integer status);
 
     BigDecimal calculateDiscount(Long userId, Long couponId, BigDecimal orderAmount);
+
+    List<Map<String, Object>> matchCoupons(Long userId, BigDecimal orderAmount, List<Long> skuIds);
+
+    void scanExpiredCoupons();
 }

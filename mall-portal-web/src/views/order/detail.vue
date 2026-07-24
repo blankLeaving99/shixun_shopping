@@ -52,10 +52,11 @@
       </div>
     </div>
 
-    <div class="actions-section" v-if="order.status === 0 || order.status === 2">
+    <div class="actions-section" v-if="order.status === 0 || order.status === 2 || order.status === 3">
       <van-button v-if="order.status === 0" type="default" block @click="handleCancel">取消订单</van-button>
-      <van-button v-if="order.status === 0" type="danger" block @click="handlePay">去支付</van-button>
+      <van-button v-if="order.status === 0" type="danger" block @click="goPay">去支付</van-button>
       <van-button v-if="order.status === 2" type="primary" block @click="handleConfirm">确认收货</van-button>
+      <van-button v-if="order.status === 3" size="small" type="warning" @click="$router.push('/user/after-sale-apply?id=' + order.id)">申请售后</van-button>
     </div>
   </div>
 </template>
@@ -103,8 +104,8 @@ const handleConfirm = async () => {
   fetchDetail()
 }
 
-const handlePay = () => {
-  showToast('支付功能开发中')
+const goPay = () => {
+  router.push(`/pay?orderNo=${order.value.orderNo}`)
 }
 
 onMounted(() => {

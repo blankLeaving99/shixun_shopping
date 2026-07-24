@@ -18,6 +18,8 @@ public class OrderSubmitDTO {
     @NotNull(message = "购物车SKU列表不能为空")
     private List<Long> skuIds;
 
+    private List<OrderItemDTO> skuItems;
+
     private Long couponId;
 
     private Boolean usePoints;

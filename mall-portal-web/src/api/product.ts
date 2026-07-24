@@ -27,3 +27,7 @@ export const getHotSearch = () => {
 export const getHomeData = () => {
   return request.get('/home/data')
 }
+
+export function getProductReviews(spuId: number, page = 1, pageSize = 10) {
+  return request.get(`/product/${spuId}/reviews`, { params: { page, pageSize } })
+}

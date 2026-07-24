@@ -8,7 +8,7 @@
           <div class="name-phone">
             <span class="name">{{ item.receiverName }}</span>
             <span class="phone">{{ item.receiverPhone }}</span>
-            <van-tag v-if="item.isDefault" type="danger" size="small">默认</van-tag>
+            <van-tag v-if="item.isDefault" type="danger">默认</van-tag>
           </div>
           <div class="address">
             {{ item.province }}{{ item.city }}{{ item.district }}{{ item.detailAddress }}
@@ -38,6 +38,9 @@
               :rules="[{ required: true, message: '请输入收货人姓名' }]" />
             <van-field v-model="editForm.receiverPhone" label="手机号" placeholder="请输入手机号"
               :rules="[{ required: true, message: '请输入手机号' }]" />
+            <van-field v-model="editForm.province" label="省份" placeholder="请输入省份" />
+            <van-field v-model="editForm.city" label="城市" placeholder="请输入城市" />
+            <van-field v-model="editForm.district" label="区县" placeholder="请输入区县" />
             <van-field v-model="editForm.detailAddress" label="详细地址" placeholder="请输入详细地址"
               :rules="[{ required: true, message: '请输入详细地址' }]" />
             <van-field v-model="editForm.tag" label="标签" placeholder="如：家、公司、学校" />

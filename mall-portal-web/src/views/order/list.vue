@@ -11,7 +11,7 @@
     </van-tabs>
 
     <div class="order-list">
-      <div class="order-card" v-for="order in orders" :key="order.orderNo" @click="$router.push(`/order/${order.orderNo}`)">
+      <div class="order-card" v-for="order in orders" :key="order.orderNo" @click="$router.push(`/user/order/${order.orderNo}`)">
         <div class="order-header">
           <span class="order-no">订单号: {{ order.orderNo }}</span>
           <span class="order-status">{{ order.statusText }}</span>
@@ -32,7 +32,7 @@
           <span class="total">共{{ order.items?.length }}件商品 合计: <b>¥{{ order.payAmount }}</b></span>
           <div class="actions">
             <van-button v-if="order.status === 0" size="small" type="primary" @click.stop="handleCancel(order)">取消</van-button>
-            <van-button v-if="order.status === 0" size="small" type="danger" @click.stop="handlePay(order)">去支付</van-button>
+            <van-button v-if="order.status === 0" size="small" type="danger" @click.stop="goPay(order)">去支付</van-button>
             <van-button v-if="order.status === 2" size="small" type="primary" @click.stop="handleConfirm(order)">确认收货</van-button>
           </div>
         </div>
@@ -45,11 +45,12 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { showConfirmDialog, showToast } from 'vant'
 import { getOrderList, cancelOrder, confirmReceive } from '@/api/order'
 
 const route = useRoute()
+const router = useRouter()
 const activeTab = ref(Number(route.query.status) || -1)
 const orders = ref<any[]>([])
 
@@ -84,8 +85,8 @@ const handleConfirm = async (order: any) => {
   fetchOrders()
 }
 
-const handlePay = (order: any) => {
-  showToast('支付功能开发中')
+const goPay = (order: any) => {
+  router.push(`/pay?orderNo=${order.orderNo}`)
 }
 
 onMounted(() => {

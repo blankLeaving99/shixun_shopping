@@ -122,8 +122,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         User user = new User();
         user.setUsername(dto.getPhone());
         user.setPhone(dto.getPhone());
-        user.setPassword(BCrypt.hashpw(dto.getPassword()));
-        user.setNickname("用户" + dto.getPhone().substring(7));
+        user.setPassword(BCrypt.hashpw(dto.getPassword(), BCrypt.gensalt()));
+        String phone = dto.getPhone();
+        user.setNickname("用户" + phone.substring(Math.max(0, phone.length() - 4)));
         user.setStatus(1);
         user.setLevel(1);
         user.setPoints(0);
@@ -168,7 +169,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         // 更新新密码
         User update = new User();
         update.setId(userId);
-        update.setPassword(BCrypt.hashpw(newPassword));
+        update.setPassword(BCrypt.hashpw(newPassword, BCrypt.gensalt()));
         this.updateById(update);
 
         // 清除Token，强制重新登录

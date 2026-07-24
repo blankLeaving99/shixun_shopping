@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @Tag(name = "系统配置")
 @RestController
@@ -25,5 +26,20 @@ public class SysConfigController {
         List<SysConfig> list = sysConfigService.list(new LambdaQueryWrapper<SysConfig>()
                 .orderByDesc(SysConfig::getCreateTime));
         return Result.success(list);
+    }
+
+    @Operation(summary = "更新配置值")
+    @PutMapping("/{id}")
+    public Result<Void> update(@PathVariable Long id, @RequestBody SysConfig config) {
+        config.setId(id);
+        sysConfigService.updateById(config);
+        return Result.success();
+    }
+
+    @Operation(summary = "批量更新配置值")
+    @PutMapping("/batch")
+    public Result<Void> batchUpdate(@RequestBody List<SysConfig> configs) {
+        sysConfigService.updateBatchById(configs);
+        return Result.success();
     }
 }

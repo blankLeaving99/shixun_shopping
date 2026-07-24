@@ -26,4 +26,26 @@ public class SysDeptController {
                 .orderByAsc(SysDept::getSort));
         return Result.success(list);
     }
+
+    @Operation(summary = "创建部门")
+    @PostMapping
+    public Result<Void> create(@RequestBody SysDept dept) {
+        sysDeptService.createDept(dept);
+        return Result.success();
+    }
+
+    @Operation(summary = "更新部门")
+    @PutMapping("/{id}")
+    public Result<Void> update(@PathVariable Long id, @RequestBody SysDept dept) {
+        dept.setId(id);
+        sysDeptService.updateDept(dept);
+        return Result.success();
+    }
+
+    @Operation(summary = "删除部门")
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable Long id) {
+        sysDeptService.deleteDept(id);
+        return Result.success();
+    }
 }

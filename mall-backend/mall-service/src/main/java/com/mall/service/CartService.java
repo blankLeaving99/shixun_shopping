@@ -18,4 +18,6 @@ public interface CartService {
     void clearCart(Long userId);
 
     Integer getCartCount(Long userId);
+
+    void selectAll(Long userId, Boolean selected);
 }

@@ -51,6 +51,7 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '用户管理', icon: 'User' },
         children: [
           { path: 'list', name: 'UserList', component: () => import('@/views/user/list.vue'), meta: { title: '用户列表' } },
+          { path: 'detail', name: 'UserDetail', component: () => import('@/views/user/detail.vue'), meta: { title: '用户详情' } },
           { path: 'realname', name: 'Realname', component: () => import('@/views/user/realname.vue'), meta: { title: '实名认证' } }
         ]
       },

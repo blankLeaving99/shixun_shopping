@@ -50,7 +50,7 @@ public class AdminUserController {
     @Operation(summary = "新增用户")
     @PostMapping
     public Result<Void> create(@RequestBody User user) {
-        user.setPassword(BCrypt.hashpw(user.getPassword()));
+        user.setPassword(BCrypt.hashpw(user.getPassword(), BCrypt.gensalt()));
         user.setCreateTime(null);
         user.setUpdateTime(null);
         user.setDeleted(0);
@@ -86,7 +86,7 @@ public class AdminUserController {
     public Result<Void> resetPassword(@PathVariable Long id, @RequestParam String password) {
         User user = new User();
         user.setId(id);
-        user.setPassword(BCrypt.hashpw(password));
+        user.setPassword(BCrypt.hashpw(password, BCrypt.gensalt()));
         userService.updateById(user);
         return Result.success();
     }

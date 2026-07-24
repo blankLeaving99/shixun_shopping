@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @Tag(name = "系统权限")
 @RestController
@@ -20,7 +21,7 @@ public class SysPermissionController {
 
     @Operation(summary = "获取权限树")
     @GetMapping("/tree")
-    public Result<List<SysPermission>> tree() {
+    public Result<List<Map<String, Object>>> tree() {
         return Result.success(sysPermissionService.getPermissionTree());
     }
 

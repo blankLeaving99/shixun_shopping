@@ -49,7 +49,7 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item label="内容">
-          <el-input v-model="form.content" type="textarea" rows="4" placeholder="请输入内容" />
+          <el-input v-model="form.content" type="textarea" :rows="4" placeholder="请输入内容" />
         </el-form-item>
         <el-form-item label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" />

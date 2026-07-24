@@ -12,7 +12,7 @@
         <el-table-column prop="word" label="敏感词" width="150" />
         <el-table-column label="级别" width="100">
           <template #default="{ row }">
-            <el-tag :type="['success', 'warning', 'danger'][row.level - 1]">{{ ['低', '中', '高'][row.level - 1] }}</el-tag>
+            <el-tag :type="(['success', 'warning', 'danger'] as const)[row.level - 1]">{{ ['低', '中', '高'][row.level - 1] }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="状态" width="100">

@@ -28,6 +28,20 @@
       </div>
     </div>
 
+    <!-- 优惠券选择 -->
+    <div class="coupon-section" @click="showCouponPicker = true">
+      <span>优惠券</span>
+      <span class="coupon-value">{{ selectedCoupon ? '-' + couponDiscount + '元' : '选择优惠券' }}</span>
+      <van-icon name="arrow" />
+    </div>
+
+    <!-- 积分抵扣 -->
+    <div class="points-section">
+      <span>积分抵扣</span>
+      <van-switch v-model="usePoints" size="20" />
+      <span v-if="usePoints" class="points-deduct">-{{ pointsDeduct }}元</span>
+    </div>
+
     <van-cell-group inset class="info-section">
       <van-cell title="配送方式" value="快递配送" />
       <van-cell title="订单备注">
@@ -40,11 +54,19 @@
     <div class="amount-section">
       <div class="amount-row">
         <span>商品总额</span>
-        <span>¥{{ totalAmount }}</span>
+        <span>¥{{ goodsAmount }}</span>
       </div>
       <div class="amount-row">
         <span>运费</span>
         <span>¥0.00</span>
+      </div>
+      <div class="amount-row" v-if="couponDiscount > 0">
+        <span>优惠券</span>
+        <span class="discount">-¥{{ couponDiscount }}</span>
+      </div>
+      <div class="amount-row" v-if="usePoints && pointsDeduct > 0">
+        <span>积分抵扣</span>
+        <span class="discount">-¥{{ pointsDeduct }}</span>
       </div>
       <div class="amount-row total">
         <span>实付金额</span>
@@ -72,7 +94,7 @@
             <div class="name-phone">
               <span class="name">{{ addr.receiverName }}</span>
               <span class="phone">{{ addr.receiverPhone }}</span>
-              <van-tag v-if="addr.isDefault" type="primary" size="small">默认</van-tag>
+              <van-tag v-if="addr.isDefault" type="primary">默认</van-tag>
             </div>
             <div class="address">{{ addr.province }}{{ addr.city }}{{ addr.district }}{{ addr.detailAddress }}</div>
           </div>
@@ -83,6 +105,21 @@
         </van-button>
       </div>
     </van-popup>
+
+    <!-- 优惠券选择弹窗 -->
+    <van-popup v-model:show="showCouponPicker" position="bottom" round>
+      <div class="coupon-popup">
+        <div class="popup-title">选择优惠券</div>
+        <div class="coupon-item" v-for="c in availableCoupons" :key="c.id" @click="selectCoupon(c)">
+          <div class="coupon-amount">¥{{ c.discountValue }}</div>
+          <div class="coupon-info">
+            <div>{{ c.name }}</div>
+            <div class="coupon-condition">满{{ c.minAmount }}可用</div>
+          </div>
+        </div>
+        <div class="coupon-item" @click="selectCoupon(null)">不使用优惠券</div>
+      </div>
+    </van-popup>
   </div>
 </template>
 
@@ -91,26 +128,54 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { showToast, showLoadingToast, closeToast, showSuccessToast } from 'vant'
 import { useCartStore } from '@/stores/cart'
+import { useUserStore } from '@/stores/user'
 import { submitOrder } from '@/api/order'
+import { getProductDetail } from '@/api/product'
 import { getAddressList } from '@/api/address'
+import { getAvailableCoupons } from '@/api/coupon'
 
 const route = useRoute()
 const router = useRouter()
 const cartStore = useCartStore()
+const userStore = useUserStore()
 
 const selectedAddress = ref<any>(null)
 const addresses = ref<any[]>([])
 const orderItems = ref<any[]>([])
 const remark = ref('')
 const showAddressList = ref(false)
+const showCouponPicker = ref(false)
+const availableCoupons = ref<any[]>([])
+const selectedCoupon = ref<any>(null)
+const usePoints = ref(false)
+
+const couponDiscount = computed(() => selectedCoupon.value?.discountValue || 0)
+
+const pointsDeduct = computed(() => {
+  if (!usePoints.value) return 0
+  const available = userStore.userInfo?.points || 0
+  const maxDeduct = Math.floor(available / 100)
+  const goodsTotal = goodsAmount.value
+  return Math.min(maxDeduct, goodsTotal)
+})
+
+const goodsAmount = computed(() => {
+  return orderItems.value.reduce((sum, item) => sum + item.price * item.count, 0)
+})
 
 const totalAmount = computed(() => {
-  return orderItems.value.reduce((sum, item) => sum + item.price * item.count, 0)
+  const amount = goodsAmount.value - couponDiscount.value - pointsDeduct.value
+  return Math.max(0, amount)
 })
 
 const selectAddress = (addr: any) => {
   selectedAddress.value = addr
   showAddressList.value = false
+}
+
+const selectCoupon = (coupon: any) => {
+  selectedCoupon.value = coupon
+  showCouponPicker.value = false
 }
 
 const handleSubmit = async () => {
@@ -125,7 +190,9 @@ const handleSubmit = async () => {
     const res: any = await submitOrder({
       addressId: selectedAddress.value.id,
       skuIds: orderItems.value.map(item => item.skuId),
-      remark: remark.value
+      remark: remark.value,
+      couponId: selectedCoupon.value?.id || null,
+      usePoints: usePoints.value
     })
     closeToast()
     showSuccessToast('下单成功')
@@ -153,19 +220,40 @@ onMounted(async () => {
     console.error(error)
   }
 
+  // 加载可用优惠券
+  try {
+    const couponRes: any = await getAvailableCoupons()
+    availableCoupons.value = couponRes.data || []
+  } catch (error) {
+    console.error(error)
+  }
+
   // 从购物车获取选中的商品
   if (route.query.from === 'cart') {
     orderItems.value = cartStore.items.filter(item => item.selected)
   } else if (route.query.skuId) {
     // 立即购买 - 从后端获取商品信息
-    orderItems.value = [{
-      skuId: Number(route.query.skuId),
-      skuName: '商品',
-      image: '',
-      specs: '',
-      price: 0,
-      count: 1
-    }]
+    const qty = Number(route.query.quantity) || 1
+    const skuId = Number(route.query.skuId)
+    if (skuId) {
+      try {
+        const productRes: any = await getProductDetail(skuId)
+        const product = productRes.data
+        const sku = product?.skuList?.find((s: any) => s.id === skuId) || product?.skuList?.[0]
+        if (sku) {
+          orderItems.value = [{
+            skuId: sku.id,
+            skuName: sku.skuName || product?.spuName,
+            image: sku.image || product?.mainImages?.[0],
+            specs: typeof sku.specs === 'string' ? sku.specs : JSON.stringify(sku.specs),
+            price: sku.price,
+            count: qty
+          }]
+        }
+      } catch (error) {
+        console.error(error)
+      }
+    }
   }
 })
 </script>
@@ -255,6 +343,37 @@ onMounted(async () => {
   }
 }
 
+.coupon-section {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  background: #fff;
+  margin-bottom: 12px;
+  cursor: pointer;
+
+  .coupon-value {
+    flex: 1;
+    text-align: right;
+    color: #f44336;
+    font-size: 14px;
+    margin-right: 8px;
+  }
+}
+
+.points-section {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  background: #fff;
+  margin-bottom: 12px;
+
+  .points-deduct {
+    color: #f44336;
+    font-size: 14px;
+    margin-left: 8px;
+  }
+}
+
 .info-section {
   margin-top: 12px;
 }
@@ -268,6 +387,10 @@ onMounted(async () => {
     display: flex;
     justify-content: space-between;
     padding: 8px 0;
+
+    .discount {
+      color: #f44336;
+    }
 
     &.total {
       border-top: 1px solid #f5f5f5;
@@ -327,6 +450,41 @@ onMounted(async () => {
       text-align: center;
       padding: 40px;
       color: #999;
+    }
+  }
+}
+
+.coupon-popup {
+  .popup-title {
+    text-align: center;
+    padding: 16px;
+    font-size: 16px;
+    font-weight: bold;
+    border-bottom: 1px solid #f5f5f5;
+  }
+
+  .coupon-item {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    border-bottom: 1px solid #f5f5f5;
+    cursor: pointer;
+
+    .coupon-amount {
+      font-size: 20px;
+      font-weight: bold;
+      color: #f44336;
+      margin-right: 16px;
+    }
+
+    .coupon-info {
+      flex: 1;
+
+      .coupon-condition {
+        font-size: 12px;
+        color: #999;
+        margin-top: 4px;
+      }
     }
   }
 }

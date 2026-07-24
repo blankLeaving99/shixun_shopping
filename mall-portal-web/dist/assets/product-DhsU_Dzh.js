@@ -1,1 +1,0 @@
-import{h as r}from"./index-BYGj5GKz.js";const o=t=>r.get("/product/list",{params:t}),c=t=>r.get(`/product/${t}`),s=()=>r.get("/category/tree"),a=t=>r.get("/product/search",{params:t}),u=()=>r.get("/product/hot");export{o as a,u as b,c,s as g,a as s};

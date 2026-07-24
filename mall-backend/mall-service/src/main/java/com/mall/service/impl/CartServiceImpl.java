@@ -120,4 +120,12 @@ public class CartServiceImpl implements CartService {
                 .eq(CartItem::getUserId, userId)
         ));
     }
+
+    @Override
+    public void selectAll(Long userId, Boolean selected) {
+        CartItem update = new CartItem();
+        update.setSelected(selected);
+        cartItemMapper.update(update, new LambdaQueryWrapper<CartItem>()
+            .eq(CartItem::getUserId, userId));
+    }
 }

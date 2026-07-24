@@ -80,8 +80,8 @@ const goBack = () => {
   router.push('/order/list')
 }
 
-const getStatusType = (status: number) => {
-  const map: Record<number, string> = {
+const getStatusType = (status: number): 'warning' | 'primary' | 'info' | 'success' | 'danger' => {
+  const map: Record<number, 'warning' | 'primary' | 'info' | 'success' | 'danger'> = {
     0: 'warning',
     1: 'primary',
     2: 'info',

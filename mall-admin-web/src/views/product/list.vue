@@ -130,8 +130,8 @@ const handleDelete = async (row: any) => {
   fetchList()
 }
 
-const getStatusType = (status: number) => {
-  const map: Record<number, string> = {
+const getStatusType = (status: number): 'info' | 'warning' | 'success' | 'danger' => {
+  const map: Record<number, 'info' | 'warning' | 'success' | 'danger'> = {
     0: 'info',
     1: 'warning',
     2: 'success',

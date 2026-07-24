@@ -79,3 +79,18 @@ export const getDashboardOverview = () => {
 export const getSalesTrend = (params: { days: number }) => {
   return request.get('/admin/dashboard/sales-trend', { params })
 }
+
+// 获取管理员已分配的角色ID列表
+export const getAdminRoles = (adminId: number) => {
+  return request.get(`/admin/sys/admin/${adminId}/roles`)
+}
+
+// 分配管理员角色
+export const assignAdminRoles = (adminId: number, roleIds: number[]) => {
+  return request.put(`/admin/sys/admin/${adminId}/roles`, roleIds)
+}
+
+// 获取所有角色列表（用于分配）
+export const getAllRoles = () => {
+  return request.get('/admin/sys/admin/roles')
+}

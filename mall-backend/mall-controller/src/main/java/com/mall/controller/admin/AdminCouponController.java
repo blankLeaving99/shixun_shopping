@@ -42,4 +42,22 @@ public class AdminCouponController {
         couponService.save(coupon);
         return Result.success();
     }
+
+    @Operation(summary = "编辑优惠券")
+    @PutMapping("/{id}")
+    public Result<Void> update(@PathVariable Long id, @RequestBody Coupon coupon) {
+        coupon.setId(id);
+        couponService.updateById(coupon);
+        return Result.success();
+    }
+
+    @Operation(summary = "启用/停用优惠券")
+    @PutMapping("/{id}/status")
+    public Result<Void> updateStatus(@PathVariable Long id, @RequestParam Integer status) {
+        Coupon coupon = new Coupon();
+        coupon.setId(id);
+        coupon.setStatus(status);
+        couponService.updateById(coupon);
+        return Result.success();
+    }
 }

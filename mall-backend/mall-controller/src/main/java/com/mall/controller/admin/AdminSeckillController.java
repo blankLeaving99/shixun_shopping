@@ -1,14 +1,18 @@
 package com.mall.controller.admin;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.common.result.PageResult;
 import com.mall.common.result.Result;
+import com.mall.model.dto.SeckillProductDTO;
+import com.mall.model.entity.SeckillProduct;
 import com.mall.model.entity.SeckillSession;
-import com.mall.service.SeckillSessionService;
+import com.mall.service.SeckillService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Tag(name = "秒杀管理")
 @RestController
@@ -16,21 +20,33 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class AdminSeckillController {
 
-    private final SeckillSessionService seckillSessionService;
+    private final SeckillService seckillService;
 
-    @Operation(summary = "分页查询秒杀活动列表")
-    @GetMapping("/page")
-    public Result<PageResult<SeckillSession>> page(
-            @RequestParam(defaultValue = "1") Integer page,
-            @RequestParam(defaultValue = "10") Integer pageSize,
-            @RequestParam(required = false) String name,
-            @RequestParam(required = false) Integer status) {
-        Page<SeckillSession> pageParam = new Page<>(page, pageSize);
-        var wrapper = new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<SeckillSession>();
-        wrapper.like(name != null && !name.isEmpty(), SeckillSession::getName, name)
-                .eq(status != null, SeckillSession::getStatus, status)
-                .orderByDesc(SeckillSession::getCreateTime);
-        Page<SeckillSession> result = seckillSessionService.page(pageParam, wrapper);
-        return Result.success(PageResult.of(result.getRecords(), result.getTotal(), page, pageSize));
+    @Operation(summary = "秒杀场次列表")
+    @GetMapping("/session/list")
+    public Result<PageResult<SeckillSession>> sessionPage(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize) {
+        return Result.success(seckillService.getSessionPage(page, pageSize));
+    }
+
+    @Operation(summary = "创建秒杀场次")
+    @PostMapping("/session")
+    public Result<Void> createSession(@RequestBody SeckillSession session) {
+        seckillService.createSession(session);
+        return Result.success();
+    }
+
+    @Operation(summary = "添加秒杀商品")
+    @PostMapping("/product")
+    public Result<Void> addProduct(@Valid @RequestBody SeckillProductDTO dto) {
+        seckillService.addSeckillProduct(dto);
+        return Result.success();
+    }
+
+    @Operation(summary = "场次商品列表")
+    @GetMapping("/product/{sessionId}")
+    public Result<List<SeckillProduct>> sessionProducts(@PathVariable Long sessionId) {
+        return Result.success(seckillService.getSeckillProducts(sessionId));
     }
 }
