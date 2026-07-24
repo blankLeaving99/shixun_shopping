@@ -20,6 +20,20 @@
             placeholder="请输入密码"
             :rules="[{ required: true, message: '请输入密码' }]"
           />
+          <van-field
+            v-model="form.captchaCode"
+            name="captchaCode"
+            label="验证码"
+            placeholder="请输入验证码"
+            :rules="[{ required: true, message: '请输入验证码' }]"
+          >
+            <template #button>
+              <div class="captcha-box" @click="refreshCaptcha">
+                <img v-if="captchaImg" :src="captchaImg" class="captcha-img" />
+                <span v-else class="captcha-loading">获取中...</span>
+              </div>
+            </template>
+          </van-field>
         </van-cell-group>
 
         <div class="btn-container">
@@ -36,32 +50,50 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { showToast } from 'vant'
 import { useUserStore } from '@/stores/user'
+import { getCaptcha } from '@/api/auth'
 
 const router = useRouter()
 const userStore = useUserStore()
 const loading = ref(false)
+const captchaImg = ref('')
+const captchaId = ref('')
 
 const form = reactive({
   username: '',
-  password: ''
+  password: '',
+  captchaCode: ''
 })
+
+const refreshCaptcha = async () => {
+  try {
+    const res: any = await getCaptcha()
+    captchaImg.value = `data:image/png;base64,${res.data.image}`
+    captchaId.value = res.data.captchaId
+  } catch {
+    // 静默失败
+  }
+}
 
 const onSubmit = async () => {
   loading.value = true
   try {
-    await userStore.login(form.username, form.password)
+    await userStore.login(form.username, form.password, captchaId.value, form.captchaCode)
     showToast('登录成功')
     router.back()
   } catch (error) {
-    // 错误已在拦截器处理
+    refreshCaptcha()
   } finally {
     loading.value = false
   }
 }
+
+onMounted(() => {
+  refreshCaptcha()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -87,6 +119,29 @@ const onSubmit = async () => {
     span {
       color: #409eff;
     }
+  }
+}
+
+.captcha-box {
+  width: 120px;
+  height: 32px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+
+  .captcha-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .captcha-loading {
+    font-size: 12px;
+    color: #999;
   }
 }
 </style>

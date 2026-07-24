@@ -21,4 +21,8 @@ public interface CouponService extends IService<Coupon> {
     List<Map<String, Object>> matchCoupons(Long userId, BigDecimal orderAmount, List<Long> skuIds);
 
     void scanExpiredCoupons();
+
+    void useCoupon(Long userCouponId, Long orderId);
+
+    void releaseCoupon(Long userCouponId);
 }

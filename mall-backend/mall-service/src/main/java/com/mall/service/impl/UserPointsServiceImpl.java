@@ -63,4 +63,44 @@ public class UserPointsServiceImpl extends ServiceImpl<UserPointsMapper, UserPoi
     public UserPoints getUserPoints(Long userId) {
         return this.getOne(new LambdaQueryWrapper<UserPoints>().eq(UserPoints::getUserId, userId));
     }
+
+    @Override
+    @Transactional
+    public void deductPoints(Long userId, int points, String source, Long orderId) {
+        UserPoints userPoints = this.getOne(new LambdaQueryWrapper<UserPoints>().eq(UserPoints::getUserId, userId));
+        if (userPoints == null || userPoints.getPoints() < points) {
+            throw new BusinessException("积分不足");
+        }
+        userPoints.setPoints(userPoints.getPoints() - points);
+        userPoints.setTotalUsed(userPoints.getTotalUsed() + points);
+        this.updateById(userPoints);
+
+        PointsLog log = new PointsLog();
+        log.setUserId(userId);
+        log.setType(2);
+        log.setPoints(points);
+        log.setSource(source);
+        log.setSourceId(orderId);
+        log.setRemark("订单" + orderId + "积分抵扣");
+        pointsLogMapper.insert(log);
+    }
+
+    @Override
+    @Transactional
+    public void refundPoints(Long userId, int points, String source, Long orderId) {
+        UserPoints userPoints = this.getOne(new LambdaQueryWrapper<UserPoints>().eq(UserPoints::getUserId, userId));
+        if (userPoints == null) return;
+        userPoints.setPoints(userPoints.getPoints() + points);
+        userPoints.setTotalEarned(userPoints.getTotalEarned() + points);
+        this.updateById(userPoints);
+
+        PointsLog log = new PointsLog();
+        log.setUserId(userId);
+        log.setType(1);
+        log.setPoints(points);
+        log.setSource(source);
+        log.setSourceId(orderId);
+        log.setRemark("订单" + orderId + "积分退回");
+        pointsLogMapper.insert(log);
+    }
 }

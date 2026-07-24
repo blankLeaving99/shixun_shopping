@@ -28,4 +28,8 @@ public interface OrderService extends IService<Order> {
     void rebuy(Long userId, String orderNo);
 
     BigDecimal getTodaySales(LocalDateTime start, LocalDateTime end);
+
+    void updateOrderPrice(Long orderId, BigDecimal newPrice, String reason);
+
+    void batchDeliver(List<Long> orderIds, String trackingCompany, String trackingNo);
 }

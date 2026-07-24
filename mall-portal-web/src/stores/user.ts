@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { login as loginApi, register as registerApi, getUserInfo as getUserInfoApi } from '@/api/auth'
+import { useCartStore } from '@/stores/cart'
 import router from '@/router'
 
 export const useUserStore = defineStore('user', () => {
@@ -9,11 +10,18 @@ export const useUserStore = defineStore('user', () => {
 
   const isLoggedIn = computed(() => !!token.value)
 
-  const login = async (username: string, password: string) => {
-    const res: any = await loginApi({ username, password })
+  const login = async (username: string, password: string, captchaId?: string, captchaCode?: string) => {
+    const res: any = await loginApi({ username, password, captchaId: captchaId || '', captchaCode: captchaCode || '' })
     token.value = res.data.accessToken
     localStorage.setItem('token', res.data.accessToken)
     localStorage.setItem('userInfo', JSON.stringify(res.data))
+    // 登录后合并本地购物车到服务端
+    try {
+      const cartStore = useCartStore()
+      await cartStore.mergeLocalCart()
+    } catch {
+      // 静默失败
+    }
     return res.data
   }
 

@@ -23,3 +23,7 @@ export const clearCart = () => {
 export const getCartCount = () => {
   return request.get('/cart/count')
 }
+
+export const mergeCart = (items: { skuId: number; count: number }[]) => {
+  return request.post('/cart/merge', { items })
+}

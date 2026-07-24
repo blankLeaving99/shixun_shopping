@@ -9,6 +9,8 @@ import com.mall.common.exception.BusinessException;
 import com.mall.common.result.PageResult;
 import com.mall.dao.mapper.OrderItemMapper;
 import com.mall.dao.mapper.OrderMapper;
+import com.mall.dao.mapper.OrderOperationMapper;
+import com.mall.dao.mapper.ShippingInfoMapper;
 import com.mall.dao.mapper.SkuMapper;
 import com.mall.dao.mapper.UserAddressMapper;
 import com.mall.model.dto.OrderItemDTO;
@@ -17,7 +19,9 @@ import com.mall.model.entity.*;
 import com.mall.model.vo.OrderDetailVO;
 import com.mall.model.vo.OrderItemVO;
 import com.mall.service.CartService;
+import com.mall.service.CouponService;
 import com.mall.service.OrderService;
+import com.mall.service.UserPointsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +40,10 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private final SkuMapper skuMapper;
     private final UserAddressMapper userAddressMapper;
     private final CartService cartService;
+    private final OrderOperationMapper orderOperationMapper;
+    private final ShippingInfoMapper shippingInfoMapper;
+    private final CouponService couponService;
+    private final UserPointsService userPointsService;
 
     @Override
     @Transactional
@@ -115,6 +123,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 + address.getDistrict() + address.getDetailAddress());
         order.setRemark(dto.getRemark());
         order.setExpireTime(LocalDateTime.now().plusMinutes(30));
+
+        // 记录使用的优惠券ID
+        if (dto.getCouponId() != null && dto.getCouponId() > 0) {
+            order.setCouponId(dto.getCouponId());
+        }
         this.save(order);
 
         // 6. 保存订单项
@@ -129,7 +142,37 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             cartService.removeCart(userId, List.of(item.getSkuId()));
         }
 
-        // 8. 返回订单详情
+        // 8. 使用优惠券抵扣
+        BigDecimal discountAmount = BigDecimal.ZERO;
+        if (dto.getCouponId() != null && dto.getCouponId() > 0) {
+            discountAmount = couponService.calculateDiscount(userId, dto.getCouponId(), totalAmount);
+            couponService.useCoupon(dto.getCouponId(), order.getId());
+            order.setDiscountAmount(discountAmount);
+        }
+
+        // 9. 积分抵扣（100积分 = 1元）
+        BigDecimal pointsDeduct = BigDecimal.ZERO;
+        if (Boolean.TRUE.equals(dto.getUsePoints())) {
+            UserPoints userPoints = userPointsService.getUserPoints(userId);
+            if (userPoints != null && userPoints.getPoints() > 0) {
+                BigDecimal afterDiscount = totalAmount.subtract(discountAmount);
+                int maxDeductPoints = userPoints.getPoints();
+                int maxDeductYuan = maxDeductPoints / 100;
+                int deductYuan = Math.min(maxDeductYuan, afterDiscount.intValue());
+                if (deductYuan > 0) {
+                    int deductPoints = deductYuan * 100;
+                    userPointsService.deductPoints(userId, deductPoints, "order", order.getId());
+                    pointsDeduct = BigDecimal.valueOf(deductYuan);
+                }
+            }
+            order.setPointsDeduct(pointsDeduct);
+        }
+
+        // 10. 重新计算实付金额
+        order.setPayAmount(totalAmount.subtract(discountAmount).subtract(pointsDeduct));
+        this.updateById(order);
+
+        // 11. 返回订单详情
         return getOrderDetail(userId, orderNo);
     }
 
@@ -236,6 +279,17 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                     .setSql("locked_stock = GREATEST(locked_stock - " + item.getQuantity() + ", 0)"));
         }
 
+        // 退回优惠券
+        if (order.getCouponId() != null && order.getCouponId() > 0) {
+            couponService.releaseCoupon(order.getCouponId());
+        }
+
+        // 退回积分
+        if (order.getPointsDeduct() != null && order.getPointsDeduct().compareTo(BigDecimal.ZERO) > 0) {
+            int refundPoints = order.getPointsDeduct().intValue() * 100;
+            userPointsService.refundPoints(order.getUserId(), refundPoints, "order-cancel", order.getId());
+        }
+
         // 更新订单状态
         order.setStatus(4); // 已取消
         this.updateById(order);
@@ -337,6 +391,56 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 .map(Order::getPayAmount)
                 .filter(a -> a != null)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    @Override
+    @Transactional
+    public void updateOrderPrice(Long orderId, BigDecimal newPrice, String reason) {
+        Order order = this.getById(orderId);
+        if (order == null) throw new BusinessException(3001, "订单不存在");
+        if (order.getStatus() != 0) throw new BusinessException(3002, "只能修改待付款订单");
+
+        BigDecimal oldPrice = order.getPayAmount();
+        order.setPayAmount(newPrice);
+        order.setTotalAmount(newPrice.subtract(order.getFreightAmount()).add(order.getDiscountAmount()).add(order.getPointsDeduct()));
+        this.updateById(order);
+
+        OrderOperation opLog = new OrderOperation();
+        opLog.setOrderId(orderId);
+        opLog.setOrderNo(order.getOrderNo());
+        opLog.setOperator("admin");
+        opLog.setOperation("修改价格");
+        opLog.setRemark("原价: " + oldPrice + ", 新价: " + newPrice + ", 原因: " + reason);
+        orderOperationMapper.insert(opLog);
+    }
+
+    @Override
+    @Transactional
+    public void batchDeliver(List<Long> orderIds, String trackingCompany, String trackingNo) {
+        for (Long orderId : orderIds) {
+            Order order = this.getById(orderId);
+            if (order == null || order.getStatus() != 1) continue;
+
+            order.setStatus(2);
+            order.setDeliveryTime(LocalDateTime.now());
+            this.updateById(order);
+
+            ShippingInfo shipping = new ShippingInfo();
+            shipping.setOrderId(orderId);
+            shipping.setOrderNo(order.getOrderNo());
+            shipping.setCompany(trackingCompany);
+            shipping.setTrackingNo(trackingNo);
+            shipping.setStatus(0);
+            shippingInfoMapper.insert(shipping);
+
+            OrderOperation opLog = new OrderOperation();
+            opLog.setOrderId(orderId);
+            opLog.setOrderNo(order.getOrderNo());
+            opLog.setOperator("admin");
+            opLog.setOperation("批量发货");
+            opLog.setRemark(trackingCompany + " " + trackingNo);
+            orderOperationMapper.insert(opLog);
+        }
     }
 
     private String generateOrderNo(Long userId) {

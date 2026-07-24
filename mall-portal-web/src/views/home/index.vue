@@ -49,6 +49,24 @@
         </div>
       </div>
 
+      <!-- 品牌专区 -->
+      <div class="section brand-section" v-if="brands.length">
+        <div class="section-header">
+          <span class="title">品牌专区</span>
+        </div>
+        <div class="brand-list">
+          <div
+            class="brand-item"
+            v-for="item in brands"
+            :key="item.id"
+            @click="$router.push(`/search?brandId=${item.id}`)"
+          >
+            <van-image :src="item.logo" fit="contain" class="brand-logo" />
+            <span class="brand-name">{{ item.name }}</span>
+          </div>
+        </div>
+      </div>
+
       <!-- 推荐商品 -->
       <div class="section" v-if="recommendProducts.length">
         <div class="section-header">
@@ -177,6 +195,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { showToast } from 'vant'
 import request from '@/utils/request'
 import { getSeckillList, seckillBuy } from '@/api/seckill'
+import { getBrandList } from '@/api/product'
 import { useCartStore } from '@/stores/cart'
 import { useUserStore } from '@/stores/user'
 
@@ -185,6 +204,7 @@ const userStore = useUserStore()
 
 const banners = ref<any[]>([])
 const categories = ref<any[]>([])
+const brands = ref<any[]>([])
 const recommendProducts = ref<any[]>([])
 const newProducts = ref<any[]>([])
 const hotProducts = ref<any[]>([])
@@ -214,6 +234,15 @@ const fetchSeckillList = async () => {
   try {
     const res: any = await getSeckillList()
     seckillProducts.value = res.data || []
+  } catch {
+    // 静默失败
+  }
+}
+
+const fetchBrands = async () => {
+  try {
+    const res: any = await getBrandList()
+    brands.value = (res.data || []).slice(0, 10)
   } catch {
     // 静默失败
   }
@@ -271,6 +300,7 @@ const fetchHomeData = async () => {
 onMounted(() => {
   fetchHomeData()
   fetchSeckillList()
+  fetchBrands()
   updateCountdown()
   countdownTimer = setInterval(updateCountdown, 1000)
   if (userStore.isLoggedIn) {
@@ -325,6 +355,46 @@ onUnmounted(() => {
       font-size: 12px;
       color: #666;
       margin-top: 6px;
+    }
+  }
+}
+
+.brand-section {
+  .brand-list {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    -webkit-overflow-scrolling: touch;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .brand-item {
+      min-width: 80px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+
+      .brand-logo {
+        width: 60px;
+        height: 60px;
+        border-radius: 8px;
+        border: 1px solid #f0f0f0;
+      }
+
+      .brand-name {
+        font-size: 12px;
+        color: #666;
+        margin-top: 6px;
+        text-align: center;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 80px;
+      }
     }
   }
 }

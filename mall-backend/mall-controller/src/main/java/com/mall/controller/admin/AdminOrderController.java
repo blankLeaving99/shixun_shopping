@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -88,6 +89,28 @@ public class AdminOrderController {
             order.setStatus(4);
             orderService.updateById(order);
         }
+        return Result.success();
+    }
+
+    @Operation(summary = "修改订单价格")
+    @OperLog(module = "订单管理", operation = "修改订单价格")
+    @PutMapping("/{id}/price")
+    public Result<Void> updatePrice(@PathVariable Long id, @RequestBody Map<String, Object> params) {
+        BigDecimal newPrice = new BigDecimal(params.get("price").toString());
+        String reason = (String) params.getOrDefault("reason", "");
+        orderService.updateOrderPrice(id, newPrice, reason);
+        return Result.success();
+    }
+
+    @Operation(summary = "批量发货")
+    @OperLog(module = "订单管理", operation = "批量发货")
+    @PostMapping("/batch-deliver")
+    public Result<Void> batchDeliver(@RequestBody Map<String, Object> params) {
+        List<Long> orderIds = ((List<?>) params.get("orderIds")).stream()
+                .map(id -> Long.valueOf(id.toString())).collect(Collectors.toList());
+        String trackingCompany = (String) params.get("trackingCompany");
+        String trackingNo = (String) params.get("trackingNo");
+        orderService.batchDeliver(orderIds, trackingCompany, trackingNo);
         return Result.success();
     }
 }

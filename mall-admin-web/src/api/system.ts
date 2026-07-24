@@ -94,3 +94,8 @@ export const assignAdminRoles = (adminId: number, roleIds: number[]) => {
 export const getAllRoles = () => {
   return request.get('/admin/sys/admin/roles')
 }
+
+// 获取菜单树（动态路由）
+export const getMenuTree = () => {
+  return request.get('/admin/sys/menu/tree')
+}

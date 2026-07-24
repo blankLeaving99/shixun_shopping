@@ -1,5 +1,6 @@
 package com.mall.controller.portal;
 
+import com.mall.common.annotation.Idempotent;
 import com.mall.common.annotation.OperLog;
 import com.mall.common.result.PageResult;
 import com.mall.common.result.Result;
@@ -29,6 +30,7 @@ public class OrderController {
     private final UserAddressService addressService;
 
     @Operation(summary = "提交订单")
+    @Idempotent(expireSeconds = 5)
     @PostMapping("/submit")
     public Result<OrderDetailVO> submitOrder(Authentication authentication,
                                              @Valid @RequestBody OrderSubmitDTO dto) {

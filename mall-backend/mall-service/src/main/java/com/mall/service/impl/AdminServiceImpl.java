@@ -39,9 +39,32 @@ public class AdminServiceImpl extends ServiceImpl<SysAdminMapper, SysAdmin> impl
             throw new BusinessException(ErrorCode.USER_DISABLED, "账号已被禁用");
         }
 
-        if (!BCrypt.checkpw(dto.getPassword(), admin.getPassword())) {
-            throw new BusinessException(ErrorCode.PASSWORD_ERROR, "密码错误");
+        String lockKey = "login:lock:admin:" + dto.getUsername();
+        String failKey = "login:fail:admin:" + dto.getUsername();
+
+        // 检查账号是否已锁定
+        if (Boolean.TRUE.equals(redisTemplate.hasKey(lockKey))) {
+            throw new BusinessException(1004, "账号已锁定，请30分钟后重试");
         }
+
+        if (!BCrypt.checkpw(dto.getPassword(), admin.getPassword())) {
+            // 密码错误，递增失败次数
+            Long failCount = redisTemplate.opsForValue().increment(failKey);
+            redisTemplate.expire(failKey, 30, TimeUnit.MINUTES);
+
+            if (failCount != null && failCount >= 5) {
+                // 连续错误5次，锁定账号30分钟
+                redisTemplate.opsForValue().set(lockKey, "1", 30, TimeUnit.MINUTES);
+                redisTemplate.delete(failKey);
+                throw new BusinessException(1004, "连续错误5次，账号已锁定30分钟");
+            }
+            throw new BusinessException(ErrorCode.PASSWORD_ERROR,
+                    "密码错误，还剩" + (5 - failCount) + "次机会");
+        }
+
+        // 密码正确，清除失败计数和锁定
+        redisTemplate.delete(failKey);
+        redisTemplate.delete(lockKey);
 
         String accessToken = jwtUtils.generateAccessToken(admin.getId(), "ADMIN");
         String refreshToken = jwtUtils.generateRefreshToken(admin.getId());

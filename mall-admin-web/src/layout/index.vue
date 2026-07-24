@@ -71,9 +71,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { getMenuTree } from '@/api/system'
 
 const route = useRoute()
 const userStore = useUserStore()
@@ -81,49 +82,52 @@ const isCollapse = ref(false)
 
 const userInfo = computed(() => userStore.getUserInfo())
 
-const menuList = [
-  {
-    path: '/dashboard',
-    title: '首页看板',
-    icon: 'HomeFilled'
-  },
-  {
-    path: '/product',
-    title: '商品管理',
-    icon: 'ShoppingCart',
-    children: [
-      { path: 'list', title: '商品列表' },
-      { path: 'category', title: '分类管理' },
-      { path: 'brand', title: '品牌管理' }
-    ]
-  },
-  {
-    path: '/order',
-    title: '订单管理',
-    icon: 'Document',
-    children: [
-      { path: 'list', title: '订单列表' }
-    ]
-  },
-  {
-    path: '/user',
-    title: '用户管理',
-    icon: 'User',
-    children: [
-      { path: 'list', title: '用户列表' }
-    ]
-  },
-  {
-    path: '/system',
-    title: '系统管理',
-    icon: 'Setting',
-    children: [
-      { path: 'admin', title: '管理员管理' },
-      { path: 'role', title: '角色管理' },
-      { path: 'menu', title: '菜单管理' }
+const menuList = ref<any[]>([])
+
+const fetchMenuList = async () => {
+  try {
+    const res: any = await getMenuTree()
+    menuList.value = convertMenuTree(res.data || [])
+  } catch {
+    // 使用默认菜单
+    menuList.value = [
+      { path: '/dashboard', title: '首页看板', icon: 'HomeFilled' },
+      {
+        path: '/product', title: '商品管理', icon: 'ShoppingCart',
+        children: [
+          { path: 'list', title: '商品列表' },
+          { path: 'category', title: '分类管理' },
+          { path: 'brand', title: '品牌管理' }
+        ]
+      },
+      {
+        path: '/order', title: '订单管理', icon: 'Document',
+        children: [{ path: 'list', title: '订单列表' }]
+      },
+      {
+        path: '/user', title: '用户管理', icon: 'User',
+        children: [{ path: 'list', title: '用户列表' }]
+      },
+      {
+        path: '/system', title: '系统管理', icon: 'Setting',
+        children: [
+          { path: 'admin', title: '管理员管理' },
+          { path: 'role', title: '角色管理' },
+          { path: 'menu', title: '菜单管理' }
+        ]
+      }
     ]
   }
-]
+}
+
+const convertMenuTree = (menus: any[]) => {
+  return menus.map(menu => ({
+    path: menu.path,
+    title: menu.name,
+    icon: menu.icon,
+    children: menu.children?.length ? convertMenuTree(menu.children) : undefined
+  }))
+}
 
 const breadcrumbs = computed(() => {
   const matched = route.matched.filter(item => item.meta?.title)
@@ -135,6 +139,10 @@ const handleCommand = (command: string) => {
     userStore.logout()
   }
 }
+
+onMounted(() => {
+  fetchMenuList()
+})
 </script>
 
 <style lang="scss" scoped>

@@ -240,4 +240,28 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
             log.info("扫描过期优惠券，共处理{}条", expiredCoupons.size());
         }
     }
+
+    @Override
+    @Transactional
+    public void useCoupon(Long userCouponId, Long orderId) {
+        UserCoupon userCoupon = userCouponMapper.selectById(userCouponId);
+        if (userCoupon == null || userCoupon.getStatus() != 0) {
+            throw new BusinessException(4002, "优惠券不可用");
+        }
+        userCoupon.setStatus(1);
+        userCoupon.setOrderId(orderId);
+        userCoupon.setUseTime(LocalDateTime.now());
+        userCouponMapper.updateById(userCoupon);
+    }
+
+    @Override
+    @Transactional
+    public void releaseCoupon(Long userCouponId) {
+        UserCoupon userCoupon = userCouponMapper.selectById(userCouponId);
+        if (userCoupon == null) return;
+        userCoupon.setStatus(0);
+        userCoupon.setOrderId(null);
+        userCoupon.setUseTime(null);
+        userCouponMapper.updateById(userCoupon);
+    }
 }

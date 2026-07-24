@@ -9,6 +9,24 @@
       </van-swipe-item>
     </van-swipe>
 
+    <!-- 商品视频 -->
+    <div class="video-section" v-if="product.videoUrl && !videoPlaying">
+      <div class="video-cover" @click="playVideo">
+        <van-image :src="product.mainImages?.[0]" fit="cover" class="cover-img" />
+        <div class="play-btn">
+          <van-icon name="play-circle-o" size="48" color="#fff" />
+        </div>
+      </div>
+    </div>
+    <div class="video-player" v-if="product.videoUrl && videoPlaying">
+      <video
+        :src="product.videoUrl"
+        controls
+        autoplay
+        class="product-video"
+      />
+    </div>
+
     <!-- 商品信息 -->
     <div class="product-info">
       <div class="price-row">
@@ -77,6 +95,25 @@
       </div>
     </div>
 
+    <!-- 相关推荐 -->
+    <div class="recommend-section" v-if="recommendProducts.length">
+      <div class="section-title">相关推荐</div>
+      <div class="recommend-grid">
+        <div
+          class="recommend-card"
+          v-for="item in recommendProducts"
+          :key="item.id"
+          @click="$router.push(`/product/${item.id}`)"
+        >
+          <van-image :src="item.mainImages?.[0]" fit="cover" class="recommend-img" />
+          <div class="recommend-info">
+            <div class="recommend-name">{{ item.spuName }}</div>
+            <div class="recommend-price">¥{{ item.priceMin }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 底部操作栏 -->
     <van-action-bar>
       <van-action-bar-icon icon="cart-o" :badge="cartStore.count || ''" @click="$router.push('/cart')" />
@@ -90,7 +127,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { showToast } from 'vant'
-import { getProductDetail, getProductReviews } from '@/api/product'
+import { getProductDetail, getProductReviews, getProductRecommend } from '@/api/product'
 import { useCartStore } from '@/stores/cart'
 import { useUserStore } from '@/stores/user'
 
@@ -105,6 +142,8 @@ const selectedSpecs = ref<Record<string, string>>({})
 const quantity = ref(1)
 const reviews = ref<any[]>([])
 const reviewTotal = ref(0)
+const recommendProducts = ref<any[]>([])
+const videoPlaying = ref(false)
 
 const parsedParams = computed(() => {
   if (!product.value?.params) return {}
@@ -131,6 +170,19 @@ const loadReviews = async () => {
   const reviewRes: any = await getProductReviews(Number(route.params.id))
   reviews.value = reviewRes.data?.list || []
   reviewTotal.value = reviewRes.data?.total || 0
+}
+
+const fetchRecommend = async () => {
+  try {
+    const res: any = await getProductRecommend(Number(route.params.id))
+    recommendProducts.value = (res.data || []).slice(0, 6)
+  } catch {
+    // 静默失败
+  }
+}
+
+const playVideo = () => {
+  videoPlaying.value = true
 }
 
 const getSpecValues = (key: string) => {
@@ -184,6 +236,7 @@ const handleBuyNow = async () => {
 onMounted(() => {
   fetchProduct()
   loadReviews()
+  fetchRecommend()
   cartStore.fetchCount()
 })
 </script>
@@ -197,6 +250,37 @@ onMounted(() => {
   width: 100%;
   height: 300px;
   object-fit: cover;
+}
+
+.video-section {
+  background: #000;
+
+  .video-cover {
+    position: relative;
+    cursor: pointer;
+
+    .cover-img {
+      width: 100%;
+      height: 300px;
+      opacity: 0.7;
+    }
+
+    .play-btn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
+.video-player {
+  background: #000;
+
+  .product-video {
+    width: 100%;
+    max-height: 300px;
+  }
 }
 
 .product-info {
@@ -386,6 +470,54 @@ onMounted(() => {
       font-size: 12px;
       color: #999;
       margin-top: 8px;
+    }
+  }
+}
+
+.recommend-section {
+  margin-top: 12px;
+  padding: 16px;
+  background: #fff;
+
+  .section-title {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 12px;
+  }
+
+  .recommend-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+
+    .recommend-card {
+      background: #fafafa;
+      border-radius: 8px;
+      overflow: hidden;
+
+      .recommend-img {
+        width: 100%;
+        height: 100px;
+      }
+
+      .recommend-info {
+        padding: 6px 8px 10px;
+
+        .recommend-name {
+          font-size: 12px;
+          color: #333;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .recommend-price {
+          font-size: 14px;
+          color: #f44336;
+          font-weight: bold;
+          margin-top: 4px;
+        }
+      }
     }
   }
 }

@@ -61,7 +61,43 @@
         <span :class="{ active: sortBy === 1 }" @click="changeSort(1)">销量</span>
         <span :class="{ active: sortBy === 2 }" @click="changeSort(2)">价格↑</span>
         <span :class="{ active: sortBy === 3 }" @click="changeSort(3)">价格↓</span>
+        <span class="filter-icon" @click="showFilter = true">
+          <van-icon name="filter-o" /> 筛选
+        </span>
       </div>
+
+      <!-- 筛选面板 -->
+      <van-popup v-model:show="showFilter" position="right" :style="{ width: '75%', height: '100%' }">
+        <div class="filter-panel">
+          <div class="filter-section">
+            <div class="filter-title">价格区间</div>
+            <div class="price-inputs">
+              <van-field v-model="priceMin" type="digit" placeholder="最低价" />
+              <span class="price-sep">-</span>
+              <van-field v-model="priceMax" type="digit" placeholder="最高价" />
+            </div>
+            <van-slider v-model="priceRange" range :min="0" :max="10000" :step="10" @change="onPriceSliderChange" />
+          </div>
+          <div class="filter-section" v-if="brandList.length">
+            <div class="filter-title">品牌</div>
+            <div class="brand-options">
+              <van-checkbox-group v-model="selectedBrands">
+                <van-cell-group inset>
+                  <van-cell v-for="brand in brandList" :key="brand.id" :title="brand.name" clickable @click="toggleBrand(brand.id)">
+                    <template #right-icon>
+                      <van-checkbox :name="brand.id" shape="square" />
+                    </template>
+                  </van-cell>
+                </van-cell-group>
+              </van-checkbox-group>
+            </div>
+          </div>
+          <div class="filter-actions">
+            <van-button plain @click="resetFilter">重置</van-button>
+            <van-button type="primary" @click="applyFilter">确定</van-button>
+          </div>
+        </div>
+      </van-popup>
 
       <!-- 商品列表 -->
       <div class="product-list">
@@ -82,8 +118,10 @@
 
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
-import { searchProduct, getHotSearch, searchSuggest } from '@/api/product'
+import { useRoute } from 'vue-router'
+import { searchProduct, getHotSearch, searchSuggest, getBrandList } from '@/api/product'
 
+const route = useRoute()
 const keyword = ref('')
 const showSuggestions = ref(false)
 const showResults = ref(false)
@@ -93,6 +131,51 @@ const hotSearch = ref<string[]>([])
 const searchHistory = ref<string[]>(JSON.parse(localStorage.getItem('searchHistory') || '[]'))
 const products = ref<any[]>([])
 const sortBy = ref(0)
+const showFilter = ref(false)
+const priceMin = ref('')
+const priceMax = ref('')
+const priceRange = ref<[number, number]>([0, 10000])
+const brandList = ref<any[]>([])
+const selectedBrands = ref<number[]>([])
+
+const onPriceSliderChange = (val: [number, number]) => {
+  priceMin.value = String(val[0])
+  priceMax.value = String(val[1])
+}
+
+const toggleBrand = (id: number) => {
+  const idx = selectedBrands.value.indexOf(id)
+  if (idx > -1) {
+    selectedBrands.value.splice(idx, 1)
+  } else {
+    selectedBrands.value.push(id)
+  }
+}
+
+const resetFilter = () => {
+  priceMin.value = ''
+  priceMax.value = ''
+  priceRange.value = [0, 10000]
+  selectedBrands.value = []
+}
+
+const applyFilter = () => {
+  showFilter.value = false
+  handleSearch()
+}
+
+const buildSearchParams = () => {
+  const params: any = {
+    keyword: keyword.value,
+    sort: sortBy.value,
+    page: 1,
+    pageSize: 50
+  }
+  if (priceMin.value) params.priceMin = Number(priceMin.value)
+  if (priceMax.value) params.priceMax = Number(priceMax.value)
+  if (selectedBrands.value.length) params.brandIds = selectedBrands.value.join(',')
+  return params
+}
 
 const handleSearch = async () => {
   if (!keyword.value.trim()) return
@@ -101,19 +184,13 @@ const handleSearch = async () => {
   showResults.value = true
   loading.value = true
 
-  // 保存搜索历史
   const history = searchHistory.value.filter(item => item !== keyword.value)
   history.unshift(keyword.value)
   searchHistory.value = history.slice(0, 10)
   localStorage.setItem('searchHistory', JSON.stringify(searchHistory.value))
 
   try {
-    const res: any = await searchProduct({
-      keyword: keyword.value,
-      sort: sortBy.value,
-      page: 1,
-      pageSize: 50
-    })
+    const res: any = await searchProduct(buildSearchParams())
     products.value = res.data?.list || []
   } finally {
     loading.value = false
@@ -144,6 +221,15 @@ const fetchHotSearch = async () => {
   }
 }
 
+const fetchBrandList = async () => {
+  try {
+    const res: any = await getBrandList()
+    brandList.value = res.data || []
+  } catch {
+    // 静默失败
+  }
+}
+
 let suggestTimer: ReturnType<typeof setTimeout> | null = null
 const onInput = async () => {
   if (!keyword.value) {
@@ -167,6 +253,10 @@ watch(keyword, (val) => {
 
 onMounted(() => {
   fetchHotSearch()
+  fetchBrandList()
+  if (route.query.brandId) {
+    selectedBrands.value = [Number(route.query.brandId)]
+  }
 })
 </script>
 
@@ -218,6 +308,55 @@ onMounted(() => {
     &.active {
       color: #f44336;
       font-weight: bold;
+    }
+  }
+
+  .filter-icon {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+}
+
+.filter-panel {
+  padding: 20px 16px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+
+  .filter-section {
+    margin-bottom: 24px;
+
+    .filter-title {
+      font-size: 15px;
+      font-weight: bold;
+      margin-bottom: 12px;
+    }
+
+    .price-inputs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+
+      .van-field {
+        flex: 1;
+      }
+
+      .price-sep {
+        color: #999;
+      }
+    }
+  }
+
+  .filter-actions {
+    margin-top: auto;
+    display: flex;
+    gap: 12px;
+
+    .van-button {
+      flex: 1;
     }
   }
 }

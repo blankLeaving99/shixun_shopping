@@ -31,3 +31,11 @@ export const getHomeData = () => {
 export function getProductReviews(spuId: number, page = 1, pageSize = 10) {
   return request.get(`/product/${spuId}/reviews`, { params: { page, pageSize } })
 }
+
+export const getBrandList = () => {
+  return request.get('/brand/list')
+}
+
+export const getProductRecommend = (productId: number) => {
+  return request.get('/product/recommend', { params: { productId } })
+}

@@ -1,6 +1,10 @@
 import request from '@/utils/request'
 
-export const login = (data: { username: string; password: string }) => {
+export const getCaptcha = () => {
+  return request.get('/auth/captcha')
+}
+
+export const login = (data: { username: string; password: string; captchaId: string; captchaCode: string }) => {
   return request.post('/auth/login', data)
 }
 

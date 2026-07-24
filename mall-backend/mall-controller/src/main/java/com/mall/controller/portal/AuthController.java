@@ -1,5 +1,6 @@
 package com.mall.controller.portal;
 
+import cn.hutool.core.util.IdUtil;
 import cn.hutool.crypto.digest.BCrypt;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.mall.common.result.Result;
@@ -159,5 +160,15 @@ public class AuthController {
         Long userId = (Long) auth.getPrincipal();
         userService.updatePassword(userId, dto.getOldPassword(), dto.getNewPassword());
         return Result.success();
+    }
+
+    @Operation(summary = "获取幂等Token")
+    @GetMapping("/idempotent-token")
+    public Result<Map<String, String>> getIdempotentToken() {
+        String token = IdUtil.fastSimpleUUID();
+        redisTemplate.opsForValue().set("idempotent:token:" + token, token, 5, TimeUnit.MINUTES);
+        Map<String, String> data = new HashMap<>();
+        data.put("token", token);
+        return Result.success(data);
     }
 }
